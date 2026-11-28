@@ -55,9 +55,9 @@ public final class ResourcesLoader {
         return frames;
     }
 
-    /**
-     * 统一转换为 ARGB 并预缩放到目标尺寸，避免每帧绘制时重复缩放。
-     * 使用最近邻插值以保持原有像素风外观。
+    /*
+     * Convert everything to ARGB and pre-scale to the target size, so you don't have to rescale every frame when
+     * drawing. Use nearest-neighbor interpolation to keep the original pixel style.
      */
     private BufferedImage prepareImage(BufferedImage image, int targetSize) {
         if (image.getType() == BufferedImage.TYPE_INT_ARGB

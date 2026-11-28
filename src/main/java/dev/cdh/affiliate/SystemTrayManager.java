@@ -11,7 +11,6 @@ public final class SystemTrayManager {
     private SystemTrayManager() {
     }
 
-    /** 初始化系统托盘图标；托盘不可用或初始化失败时静默降级，不影响小猫运行。 */
     public static void initialize() {
         if (!SystemTray.isSupported()) return;
         try {
@@ -23,15 +22,12 @@ public final class SystemTrayManager {
 
     private static TrayIcon createTrayIcon() throws IOException {
         Dimension iconSize = SystemTray.getSystemTray().getTrayIconSize();
-
         Image image = ImageIO.read(
                 Objects.requireNonNull(
                         SystemTrayManager.class.getClassLoader().getResourceAsStream(PROJECT_NAME + ".png")
                 )
         ).getScaledInstance(iconSize.width, iconSize.height, Image.SCALE_SMOOTH);
-
         PopupMenu menu = createPopupMenu();
-
         return new TrayIcon(image, PROJECT_NAME, menu);
     }
 

@@ -68,11 +68,11 @@ public final class Stage extends JPanel {
         if (frames == null || frames.isEmpty()) return;
         BufferedImage img = frames.get(state.frameNum());
         if (needsFlipping()) {
-            // 缓存键包含猫皮肤类型，避免不同皮肤之间撞键
+            // The cache key includes the cat skin type to avoid key collisions between different skins
             String flipKey = cat.catType() + ":" + cat.currentAction().name() + ":" + state.frameNum();
             img = ImageCache.getOrFlip(img, flipKey);
         }
-        // 帧已在加载时预缩放到窗口尺寸，此处直接 1:1 绘制
+        // The frame has already been pre-scaled to the window size during loading, so here it's drawn 1:1 directly.
         g2d.drawImage(img, 0, 0, null);
     }
 
@@ -83,7 +83,7 @@ public final class Stage extends JPanel {
         AnimationState state = cat.animationState();
         BufferedImage bubble = frames.get(state.bubbleFrame());
         Point pos = calculateBubblePosition();
-        // 气泡帧已在加载时预缩放到气泡尺寸
+        // The bubble frame has been pre-scaled to the bubble size during loading
         g2d.drawImage(bubble, pos.x, pos.y, null);
     }
 
