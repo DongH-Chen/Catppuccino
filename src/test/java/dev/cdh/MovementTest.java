@@ -40,15 +40,15 @@ class MovementTest {
         Rectangle bounds = Movement.VIRTUAL_BOUNDS;
 
         Point right = new Point(bounds.x + bounds.width + 100, bounds.y);
-        Movement.clampToScreen(right, window);
+        Movement.clampToScreen(right, 100, 100);
         assertTrue(right.x <= bounds.x + bounds.width - window.width);
 
         Point bottom = new Point(bounds.x, bounds.y + bounds.height + 100);
-        Movement.clampToScreen(bottom, window);
+        Movement.clampToScreen(bottom, 100, 100);
         assertTrue(bottom.y <= bounds.y + bounds.height - window.height);
 
         Point inside = new Point(bounds.x + 50, bounds.y + 50);
-        Movement.clampToScreen(inside, window);
+        Movement.clampToScreen(inside, 100, 100);
         assertEquals(new Point(bounds.x + 50, bounds.y + 50), inside);
     }
 
@@ -59,7 +59,7 @@ class MovementTest {
         Point current = new Point(bounds.x + 500, bounds.y + 500);
 
         for (int i = 0; i < 200; i++) {
-            Point target = Movement.generateRandomTarget(current, window);
+            Point target = Movement.generateRandomTarget(current, 100, 100);
             assertTrue(target.x >= bounds.x);
             assertTrue(target.y >= bounds.y);
             assertTrue(target.x <= bounds.x + bounds.width - window.width);

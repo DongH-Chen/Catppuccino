@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 
 public final class CatController {
     /** Animation timer interval (milliseconds), about 30 FPS. */
-    private static final int TICK_MS = 33;
+    private static final int TICK_MS = 30;
 
     private final Cat cat;
     private int wanderCount = 0;

@@ -8,6 +8,7 @@ import java.util.random.RandomGenerator;
 public final class Movement {
     // The virtual desktop boundaries made up of all monitors .
     public static final Rectangle VIRTUAL_BOUNDS = calculateVirtualScreenBounds();
+    private static final RandomGenerator RANDOM = RandomGenerator.getDefault();
 
     // The cat is allowed to peek out a bit past the edge of the screen .
     private static final int EDGE_OVERFLOW_X = 10;
@@ -47,11 +48,11 @@ public final class Movement {
         }
     }
 
-    public static void clampToScreen(Point location, Dimension windowSize) {
+    public static void clampToScreen(Point location, int windowWidth, int windowHeight) {
         int minX = VIRTUAL_BOUNDS.x;
         int minY = VIRTUAL_BOUNDS.y;
-        int maxX = VIRTUAL_BOUNDS.x + VIRTUAL_BOUNDS.width - windowSize.width;
-        int maxY = VIRTUAL_BOUNDS.y + VIRTUAL_BOUNDS.height - windowSize.height;
+        int maxX = VIRTUAL_BOUNDS.x + VIRTUAL_BOUNDS.width - windowWidth;
+        int maxY = VIRTUAL_BOUNDS.y + VIRTUAL_BOUNDS.height - windowHeight;
 
         if (location.x > maxX) {
             location.x = maxX;
@@ -67,18 +68,17 @@ public final class Movement {
         }
     }
 
-    public static Point generateRandomTarget(Point currentPos, Dimension windowSize) {
-        RandomGenerator random = RandomGenerator.getDefault();
+    public static Point generateRandomTarget(Point currentPos, int windowWidth, int windowHeight) {
         // Prevent nextInt from having a negative bound due to tiny screens or unusual window sizes
-        int width = Math.max(1, VIRTUAL_BOUNDS.width - windowSize.width - 20);
-        int height = Math.max(1, VIRTUAL_BOUNDS.height - windowSize.height - 20);
+        int width = Math.max(1, VIRTUAL_BOUNDS.width - windowWidth - 20);
+        int height = Math.max(1, VIRTUAL_BOUNDS.height - windowHeight - 20);
 
         Point target;
         int attempts = 0;
         do {
             target = new Point(
-                    VIRTUAL_BOUNDS.x + random.nextInt(width) + 10,
-                    VIRTUAL_BOUNDS.y + random.nextInt(height) + 10
+                    VIRTUAL_BOUNDS.x + RANDOM.nextInt(width) + 10,
+                    VIRTUAL_BOUNDS.y + RANDOM.nextInt(height) + 10
             );
             attempts++;
         } while (attempts < MAX_TARGET_ATTEMPTS

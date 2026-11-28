@@ -25,6 +25,11 @@ public final class Cat {
     private final Point wanderTarget = new Point(0, 0);
     private final AnimationState animationState = new AnimationState();
 
+    // Reused for every tick instead of allocating a new Point ~30 times per second.
+    private final Point scratchLocation = new Point();
+    // Repaint only when something on screen actually changed.
+    private boolean needsRepaint = true;
+
     public Cat(ResourcesLoader resourcesLoader) {
         this.resourceLoader = resourcesLoader;
         this.window = new CatWindow(this);
@@ -37,13 +42,19 @@ public final class Cat {
         performMovement();
         updateAnimation();
         manageBubbleState();
-        window.repaint();
+        if (needsRepaint) {
+            // Repaint requests are asynchronous, so clear the flag only after the request has been made. Changes that
+            // happen between timer ticks (mouse clicks, drags) therefore survive until the next repaint.
+            window.repaint();
+            needsRepaint = false;
+        }
     }
 
     public boolean changeAction(Behave behave) {
         if (currentAction != behave) {
             currentAction = behave;
             loadFramesForAction(behave);
+            needsRepaint = true;
             return true;
         }
         return false;
@@ -58,6 +69,12 @@ public final class Cat {
     }
 
     private void updateAnimation() {
+        // A single-frame animation has nothing to animate; skip the per-tick bookkeeping entirely.
+        if (currentAction.frame() <= 1) {
+            animationState.setAnimationSteps(0);
+            return;
+        }
+
         animationState.incrementAnimationSteps();
 
         if (animationState.animationSteps() >= currentAction.delay()) {
@@ -67,11 +84,13 @@ public final class Cat {
                 handleSittingTransition();
             } else {
                 animationState.nextFrame();
+                needsRepaint = true;
             }
         }
 
         if (animationState.frameNum() >= currentAction.frame()) {
             animationState.resetFrame();
+            needsRepaint = true;
         }
     }
 
@@ -102,14 +121,21 @@ public final class Cat {
             updateBubbleStateBasedOnAction();
         }
 
+        // Nothing to draw or animate while no bubble is shown.
+        if (bubbleState == BubbleState.NONE) {
+            return;
+        }
+
         animationState.incrementBubbleSteps();
 
         if (animationState.bubbleSteps() >= bubbleState.delay()) {
             animationState.nextBubbleFrame();
+            needsRepaint = true;
         }
 
         if (animationState.bubbleFrame() >= bubbleState.frame()) {
             animationState.resetBubbleFrame();
+            needsRepaint = true;
             if (bubbleState == BubbleState.HEART) {
                 setBubbleState(BubbleState.NONE);
             }
@@ -135,8 +161,8 @@ public final class Cat {
     }
 
     private void handleWandering() {
-        Point curPos = window.getLocationOnScreen();
-        if (wanderTarget.distance(curPos) < 3) {
+        window.getLocation(scratchLocation);
+        if (wanderTarget.distance(scratchLocation) < 3) {
             // Reach the target: stop wandering and return to standby mode to avoid
             // getting stuck at the edge of the screen
             state = State.DEFAULT;
@@ -146,10 +172,10 @@ public final class Cat {
             }
             return;
         }
-        if (Math.abs(curPos.x - wanderTarget.x) >= 3) {
-            changeAction(curPos.x > wanderTarget.x ? Behave.LEFT : Behave.RIGHT);
+        if (Math.abs(scratchLocation.x - wanderTarget.x) >= 3) {
+            changeAction(scratchLocation.x > wanderTarget.x ? Behave.LEFT : Behave.RIGHT);
         } else {
-            changeAction(curPos.y > wanderTarget.y ? Behave.UP : Behave.DOWN);
+            changeAction(scratchLocation.y > wanderTarget.y ? Behave.UP : Behave.DOWN);
         }
     }
 
@@ -174,20 +200,23 @@ public final class Cat {
     }
 
     private void performMovement() {
-        Point loc = window.getLocation();
-        Movement.move(loc, currentAction);
-
-        Movement.clampToScreen(loc, window.getSize());
-
-        window.setLocation(loc);
+        window.getLocation(scratchLocation);
+        int previousX = scratchLocation.x;
+        int previousY = scratchLocation.y;
+        Movement.move(scratchLocation, currentAction);
+        Movement.clampToScreen(scratchLocation, window.getWidth(), window.getHeight());
+        // Only touch the native window when the position actually changed.
+        if (scratchLocation.x != previousX || scratchLocation.y != previousY) {
+            window.setLocation(scratchLocation.x, scratchLocation.y);
+        }
     }
 
     public void tryWandering() {
         if (ran.nextBoolean()) return;
 
         state = State.WANDER;
-        Point screenLoc = window.getLocationOnScreen();
-        Point target = Movement.generateRandomTarget(screenLoc, window.getSize());
+        window.getLocation(scratchLocation);
+        Point target = Movement.generateRandomTarget(scratchLocation, window.getWidth(), window.getHeight());
         wanderTarget.setLocation(target);
     }
 
@@ -204,6 +233,8 @@ public final class Cat {
             bubbleState = state;
             loadBubbleFrames(state);
             animationState.resetBubbleFrame();
+            animationState.setBubbleSteps(0);
+            needsRepaint = true;
         }
     }
 
