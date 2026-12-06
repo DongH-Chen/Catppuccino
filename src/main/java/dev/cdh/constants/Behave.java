@@ -1,9 +1,5 @@
 package dev.cdh.constants;
 
-/**
- * 猫的行为状态。delay 为帧间隔的步数（每步约 33ms，对应 30 FPS 定时器）：
- * 6 步 ≈ 200ms，12 步 ≈ 400ms，24 步 ≈ 800ms。
- */
 public enum Behave implements Animate {
     UP(4, 6),
     DOWN(4, 6),
