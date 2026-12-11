@@ -46,10 +46,6 @@ public final class ResourcesLoader {
         this.selectedCatType = CAT_TYPES.get(RAN.nextInt(CAT_TYPES.size()));
     }
 
-    public String catType() {
-        return selectedCatType;
-    }
-
     public List<BufferedImage> loadFrames(Behave behave) {
         String cacheKey = selectedCatType + ':' + behave.name();
         return cached(cacheKey,

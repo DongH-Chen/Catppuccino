@@ -239,10 +239,6 @@ public final class Cat {
     }
 
     // Getters
-    public String catType() {
-        return resourceLoader.catType();
-    }
-
     public Behave currentAction() {
         return currentAction;
     }
