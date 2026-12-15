@@ -1,6 +1,6 @@
 # 🐱🐱 Catppuccino 🐱🐱
 
-![curled_1.png](src/main/resources/white_cat/curled/curled_1.png)![curled_1.png](src/main/resources/orange_cat/curled/curled_1.png)![curled_1.png](src/main/resources/grey_tabby_cat/curled/curled_1.png)![curled_1.png](src/main/resources/calico_cat/curled/curled_1.png)
+![Cat skins](doc/cats_preview.png)
 
 A lightweight and adorable desktop virtual pet cat. It will roam freely on your desktop, play, sleep, and keep you
 company during your work or study time, bringing a touch of relaxation and delight.
@@ -9,7 +9,7 @@ company during your work or study time, bringing a touch of relaxation and delig
 
 ![video.gif](doc/video.gif)
 
-![curled_1.png](src/main/resources/white_cat/curled/curled_1.png)![curled_1.png](src/main/resources/orange_cat/curled/curled_1.png)![curled_1.png](src/main/resources/grey_tabby_cat/curled/curled_1.png)![curled_1.png](src/main/resources/calico_cat/curled/curled_1.png)
+![Cat skins](doc/cats_preview.png)
 
 ## Feature
 
@@ -19,6 +19,14 @@ company during your work or study time, bringing a touch of relaxation and delig
 - **Cross-Platform**: Supports Windows, macOS and Linux.
 - **Four Skins Are Randomly Selected**: calico cat, grey tabby cat, orange cat and white cat.
 - **No dependencies**: No additional third-party library dependencies, run out of box.
+
+## Sprite Resources
+
+- `src/main/resources/sprites/cats/*.png`: one sprite sheet per cat, holding all of that cat's animation frames. Cat types are discovered from the PNG file names in this directory.
+- `src/main/resources/sprites/common.png`: frames shared by every cat (`zzz`, `heart`), stored only once.
+- `src/main/resources/sprites.properties`: the sheet layout read by `ResourcesLoader`; frame counts come from `Behave` and `BubbleState`.
+
+The sheets were packed from the previous per-frame images by `tools/build_sprite_sheets.py`; the script expects that legacy layout as its input.
 
 ## Quick Start
 
@@ -47,6 +55,4 @@ company during your work or study time, bringing a touch of relaxation and delig
 
 Enjoy!
 
-PS: Art resources copyright from Stardew Valley
-
-![curled_1.png](src/main/resources/white_cat/curled/curled_1.png)![curled_1.png](src/main/resources/orange_cat/curled/curled_1.png)![curled_1.png](src/main/resources/grey_tabby_cat/curled/curled_1.png)![curled_1.png](src/main/resources/calico_cat/curled/curled_1.png)
+![Cat skins](doc/cats_preview.png)
