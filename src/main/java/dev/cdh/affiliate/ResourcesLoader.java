@@ -182,13 +182,13 @@ public final class ResourcesLoader {
         }
 
         String prefix = directory + "/";
-        TreeSet<String> catTypes = new TreeSet<>();
+        Set<String> catTypes = new TreeSet<>();
         try {
             Enumeration<URL> manifests = ResourcesLoader.class.getClassLoader().getResources(MANIFEST);
             while (manifests.hasMoreElements()) {
                 URL manifestUrl = manifests.nextElement();
                 switch (manifestUrl.getProtocol()) {
-                    case "file" -> scanDirectory(
+                    case "file", "jrt" -> scanDirectory(
                             Paths.get(manifestUrl.toURI()).getParent().resolve(directory), catTypes);
                     case "jar" -> scanJar(manifestUrl, prefix, catTypes);
                     default -> throw new IllegalStateException(
@@ -204,7 +204,7 @@ public final class ResourcesLoader {
         return List.copyOf(catTypes);
     }
 
-    private static void scanDirectory(Path directory, TreeSet<String> catTypes) throws IOException {
+    private static void scanDirectory(Path directory, Set<String> catTypes) throws IOException {
         if (!Files.isDirectory(directory)) {
             return;
         }
@@ -217,7 +217,7 @@ public final class ResourcesLoader {
         }
     }
 
-    private static void scanJar(URL manifestUrl, String prefix, TreeSet<String> catTypes) throws IOException {
+    private static void scanJar(URL manifestUrl, String prefix, Set<String> catTypes) throws IOException {
         JarURLConnection connection = (JarURLConnection) manifestUrl.openConnection();
         connection.setUseCaches(false);
         try (JarFile jarFile = connection.getJarFile()) {
