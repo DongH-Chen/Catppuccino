@@ -1,7 +1,5 @@
 package dev.cdh.affiliate;
 
-import dev.cdh.constants.Behave;
-import dev.cdh.constants.BubbleState;
 import dev.cdh.constants.Layout;
 
 import javax.swing.*;
@@ -35,28 +33,23 @@ public final class CatWindow extends JWindow {
             @Override
             public void mousePressed(final MouseEvent e) {
                 dragOffset.setLocation(e.getX(), e.getY());
-                cat.stopWandering();
+                cat.fire(CatEventType.DRAG_START);
             }
 
             @Override
             public void mouseDragged(final MouseEvent e) {
                 setLocation(e.getLocationOnScreen().x - dragOffset.x, e.getLocationOnScreen().y - dragOffset.y);
-                if (cat.changeAction(Behave.RISING)) {
-                    cat.animationState().resetFrame();
-                }
+                cat.fire(CatEventType.DRAG);
             }
 
             @Override
             public void mouseReleased(final MouseEvent e) {
-                if (cat.currentAction() == Behave.RISING) {
-                    cat.changeAction(Behave.LAYING);
-                    cat.animationState().resetFrame();
-                }
+                cat.fire(CatEventType.DRAG_END);
             }
 
             @Override
             public void mouseClicked(final MouseEvent e) {
-                cat.setBubbleState(BubbleState.HEART);
+                cat.fire(CatEventType.CLICK);
             }
         };
         addMouseListener(adapter);

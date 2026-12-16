@@ -27,7 +27,7 @@ public final class CatController {
         new Timer(TICK_MS, _ -> {
             cat.update();
             if (++wanderCount >= wanderInterval) {
-                cat.tryWandering();
+                cat.fire(CatEventType.WANDER_TIMER);
                 wanderCount = 0;
             }
         }).start();
