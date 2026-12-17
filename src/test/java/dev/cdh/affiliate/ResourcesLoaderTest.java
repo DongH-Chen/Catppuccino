@@ -6,6 +6,7 @@ import dev.cdh.constants.Layout;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
@@ -77,6 +78,23 @@ class ResourcesLoaderTest {
         ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
         assertSame(loader.loadFrames(Behave.UP), loader.loadFrames(Behave.UP));
         assertSame(loader.loadBubbleFrames(BubbleState.ZZZ), loader.loadBubbleFrames(BubbleState.ZZZ));
+        assertSame(loader.loadBowlFrames(), loader.loadBowlFrames());
+    }
+
+    @Test
+    void bowlSheetHasDistinctEmptyAndFilledFrames() {
+        ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
+        List<BufferedImage> frames = loader.loadBowlFrames();
+
+        assertEquals(2, frames.size());
+        for (BufferedImage frame : frames) {
+            assertEquals(Layout.BOWL_SIZE, frame.getWidth());
+            assertEquals(Layout.BOWL_SIZE, frame.getHeight());
+            assertEquals(BufferedImage.TYPE_INT_ARGB, frame.getType());
+            assertTrue(containsOpaquePixel(frame));
+        }
+        assertTrue(!Arrays.equals(pixels(frames.get(0)), pixels(frames.get(1))),
+                "empty and filled bowl frames should differ");
     }
 
     private static int[] pixels(BufferedImage image) {

@@ -24,13 +24,13 @@ import java.util.random.RandomGenerator;
 import java.util.stream.Stream;
 
 /**
- * Loads and pre-scales the cat and bubble sprites from sprite sheets.
+ * Loads and pre-scales the cat, bubble and food-bowl sprites from sprite sheets.
  *
  * <p>Each cat owns one sheet containing all of its animation frames. The available cats are discovered from the PNG
  * files in the cat sheet directory, so adding or removing a skin does not require changing this class. Frames shared by
- * every cat ({@code zzz}, {@code heart}) live in a separate common sheet. The sheet grid is described by
- * {@code sprites.properties}; row indices come from that manifest and frame counts come from {@link Behave} and
- * {@link BubbleState}.
+ * every cat ({@code zzz}, {@code heart}) live in a separate common sheet. The food bowl has its own two-frame sheet
+ * (empty and full). The sheet grids are described by {@code sprites.properties}; row indices come from that manifest
+ * and frame counts come from {@link Behave} and {@link BubbleState}.
  *
  * <p>Frame sets are kept in a small, access-ordered LRU cache instead of a static unbounded map. Only the animations
  * that are actually in use stay resident; anything older becomes eligible for garbage collection. The animation that
@@ -43,10 +43,11 @@ public final class ResourcesLoader {
     private static final String PNG_SUFFIX = ".png";
 
     /**
-     * Maximum number of pre-scaled frame sets (cat animations and bubbles) kept in memory. The current cat animation,
-     * the current bubble plus the animations used by the standing/laying transitions fit comfortably.
+     * Maximum number of pre-scaled frame sets (cat animations, bubbles and the bowl) kept in memory. The current cat
+     * animation, the current bubble, the bowl and the animations used by the standing/laying transitions fit
+     * comfortably.
      */
-    private static final int MAX_CACHED_FRAME_SETS = 4;
+    private static final int MAX_CACHED_FRAME_SETS = 6;
 
     private final String selectedCatType;
     private final Properties layout;
@@ -96,6 +97,20 @@ public final class ResourcesLoader {
         // Bubbles are shared by every cat: one cache entry and one common sheet serve all skins.
         return cached("common:" + state.name(),
                 () -> loadFramesFromSheet(commonSheet(), "common", state.name(), state.frame(), Layout.BUBBLE_SIZE));
+    }
+
+    /**
+     * Loads the two bowl frames (0 = empty, 1 = filled) and scales them to their on-screen size.
+     */
+    public List<BufferedImage> loadBowlFrames() {
+        return cached("bowl", () -> {
+            SpriteSheet sheet = loadSheet(stringValue("bowl.sheet"), "bowl");
+            List<BufferedImage> frames = new ArrayList<>(sheet.columns());
+            for (int column = 0; column < sheet.columns(); column++) {
+                frames.add(prepareImage(sheet.frame(0, column), Layout.BOWL_SIZE));
+            }
+            return List.copyOf(frames);
+        });
     }
 
     private List<BufferedImage> cached(String cacheKey, Supplier<List<BufferedImage>> loader) {

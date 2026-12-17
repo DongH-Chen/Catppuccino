@@ -24,6 +24,8 @@ public final class Cat {
     private BubbleState bubbleState = BubbleState.NONE;
     private final Point wanderTarget = new Point(0, 0);
     private final AnimationState animationState = new AnimationState();
+    private CatFeeding feeding;
+    private boolean dragging;
 
     // Reused for every tick instead of allocating a new Point ~30 times per second.
     private final Point scratchLocation = new Point();
@@ -47,6 +49,9 @@ public final class Cat {
     }
 
     public void update() {
+        if (feeding != null) {
+            feeding.beforeTick();
+        }
         events.fire(CatEventType.TICK, this);
         performMovement();
         updateAnimation();
@@ -63,7 +68,20 @@ public final class Cat {
      * Fires an event into the state machine. All matching registered rules run synchronously.
      */
     public void fire(CatEventType type) {
+        if (type == CatEventType.DRAG_START) {
+            dragging = true;
+        } else if (type == CatEventType.DRAG_END) {
+            dragging = false;
+        }
         events.fire(type, this);
+    }
+
+    /** Connects the optional feeding behaviour to this cat. */
+    public void attachFeeding(CatFeeding feeding) {
+        if (this.feeding != null) {
+            throw new IllegalStateException("Feeding behaviour is already attached");
+        }
+        this.feeding = Objects.requireNonNull(feeding, "feeding");
     }
 
     public boolean changeAction(Behave behave) {
@@ -157,6 +175,33 @@ public final class Cat {
         wanderTarget.setLocation(target);
     }
 
+    void startSeekingFood() {
+        state = State.SEEKING_FOOD;
+    }
+
+    void stopSeekingFood() {
+        if (state == State.SEEKING_FOOD) {
+            state = State.DEFAULT;
+            changeAction(Behave.SITTING);
+            animationState.resetFrame();
+        }
+    }
+
+    void startEating() {
+        state = State.EATING;
+        changeAction(Behave.EATING);
+        animationState.reset();
+    }
+
+    void finishEating() {
+        if (state == State.EATING) {
+            state = State.DEFAULT;
+            changeAction(Behave.SITTING);
+            animationState.resetFrame();
+            setBubbleState(BubbleState.HEART);
+        }
+    }
+
     // Setters
     public void setBubbleState(BubbleState state) {
         if (bubbleState != state) {
@@ -195,6 +240,10 @@ public final class Cat {
 
     public State state() {
         return state;
+    }
+
+    public boolean isDragging() {
+        return dragging;
     }
 
     public Point wanderTarget() {

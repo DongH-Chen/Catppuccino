@@ -40,13 +40,13 @@ public final class CatEvents {
     private static void registerMovement(EventRegistry<Cat> registry) {
         // Walking toward the current wander target. Runs before direction tracking so the facing direction is updated
         // in the same tick.
-        registry.register(new EventRule<>(CatEventType.TICK, "wander-move", 100,
+        registry.register(new EventRule<>(CatEventType.TICK, "wander-move", 50,
                 cat -> cat.state() == State.WANDER && cat.currentAction() != Behave.RISING,
                 CatEvents::moveTowardWanderTarget));
 
         // While roaming vertically, let the cat settle down now and then.
         registry.register(new EventRule<>(CatEventType.TICK, "vertical-settle", 50,
-                cat -> cat.state() != State.WANDER
+                cat -> cat.state() == State.DEFAULT
                         && (cat.currentAction() == Behave.UP || cat.currentAction() == Behave.DOWN),
                 cat -> {
                     cat.changeAction(RANDOM.nextInt(3) >= 1 ? Behave.LAYING : Behave.SITTING);
@@ -143,7 +143,8 @@ public final class CatEvents {
 
     private static void registerWandering(EventRegistry<Cat> registry) {
         registry.register(EventRule.of(CatEventType.WANDER_TIMER, "start-wandering",
-                _ -> true,
+                // Never interrupt a walk to the bowl or a meal, and never start wandering while being carried.
+                cat -> cat.state() == State.DEFAULT && !cat.isDragging(),
                 cat -> {
                     if (RANDOM.nextBoolean()) {
                         return;

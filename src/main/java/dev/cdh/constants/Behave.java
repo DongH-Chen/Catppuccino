@@ -9,6 +9,7 @@ public enum Behave implements Animate {
     LAYING(4, 12),
     SITTING(4, 12),
     LICKING(4, 24),
+    EATING(4, 8),
     RISING(2, 24),
     SLEEP(1, 6);
 
