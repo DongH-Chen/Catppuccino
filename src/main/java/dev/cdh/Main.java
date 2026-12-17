@@ -7,11 +7,11 @@ import dev.cdh.affiliate.AsyncEvent;
 import dev.cdh.affiliate.BowlWindow;
 import dev.cdh.affiliate.FoodAddedEvent;
 import dev.cdh.affiliate.FoodBowl;
+import dev.cdh.affiliate.FeedingSchedule;
 import dev.cdh.affiliate.MealFinishedEvent;
 import dev.cdh.affiliate.PetStatePersister;
 import dev.cdh.affiliate.PetStateStore;
 import dev.cdh.affiliate.ResourcesLoader;
-import dev.cdh.affiliate.Satiety;
 import dev.cdh.affiliate.SystemTrayManager;
 
 import javax.imageio.ImageIO;
@@ -27,9 +27,7 @@ public final class Main {
             long now = System.currentTimeMillis();
             PetStateStore stateStore = PetStateStore.defaultStore();
             PetStateStore.State saved = stateStore.load(now);
-            Satiety satiety = new Satiety(saved.satiety(), saved.satietyUpdatedAt());
-            // Account for time spent closed as well as the current session.
-            satiety.update(now);
+            FeedingSchedule schedule = new FeedingSchedule(saved.lastMealAt());
             FoodBowl foodBowl = new FoodBowl(saved.foodPortions());
             Cat cat = new Cat(resourcesLoader);
             AsyncEvent<FoodAddedEvent> foodAddedEvents = new AsyncEvent<>();
@@ -41,11 +39,11 @@ public final class Main {
                 bowlWindow.placeNear(cat.window().getLocation());
             }
 
-            PetStatePersister persister = new PetStatePersister(stateStore, satiety, foodBowl, bowlWindow);
+            PetStatePersister persister = new PetStatePersister(stateStore, schedule, foodBowl, bowlWindow);
             foodAddedEvents.subscribe(persister::onFoodAdded);
             mealFinishedEvents.subscribe(persister::onMealFinished);
             CatFeeding feeding = new CatFeeding(
-                    cat, satiety, bowlWindow, mealFinishedEvents, System::currentTimeMillis);
+                    cat, schedule, bowlWindow, mealFinishedEvents, System::currentTimeMillis);
             cat.attachFeeding(feeding);
             Runtime.getRuntime().addShutdownHook(new Thread(persister::saveNow, "catppuccino-state-save"));
             persister.saveNow();

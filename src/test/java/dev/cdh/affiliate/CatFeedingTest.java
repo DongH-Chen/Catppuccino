@@ -33,14 +33,83 @@ class CatFeedingTest {
     }
 
     @Test
-    void oneMealRestoresMoreThanTheLowThreshold() {
-        assertTrue(Satiety.MEAL_RESTORE > Satiety.LOW_THRESHOLD);
-        assertEquals(300_000, Satiety.DECAY_INTERVAL_MILLIS);
-        assertEquals(60_000, CatFeeding.EAT_DURATION_MILLIS);
+    void oneMealIsScheduledEveryFifteenMinutes() {
+        assertEquals(900_000, FeedingSchedule.INTERVAL_MILLIS);
+        assertTrue(CatFeeding.EAT_DURATION_MILLIS > 0);
+        assertTrue(CatFeeding.EAT_DURATION_MILLIS < FeedingSchedule.INTERVAL_MILLIS);
     }
 
     @Test
-    void hungryCatEatsForAFullMinuteBeforeConsumingOnePortion() throws Exception {
+    void catDoesNotEatUntilFifteenMinutesHavePassed() {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Swing cat test needs a display");
+        ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
+        Cat cat = new Cat(loader);
+        FoodBowl foodBowl = new FoodBowl(1);
+        AsyncEvent<FoodAddedEvent> foodAddedEvents = new AsyncEvent<>();
+        AsyncEvent<MealFinishedEvent> mealFinishedEvents = new AsyncEvent<>();
+        BowlWindow bowlWindow = new BowlWindow(foodBowl, loader, foodAddedEvents);
+        AtomicLong now = new AtomicLong(1_000_000);
+        try {
+            Point catLocation = cat.window().getLocation();
+            bowlWindow.restoreLocation(
+                    catLocation.x + BowlWindow.EATING_OFFSET_X,
+                    catLocation.y + BowlWindow.EATING_OFFSET_Y);
+            FeedingSchedule schedule = new FeedingSchedule(now.get());
+            cat.attachFeeding(new CatFeeding(cat, schedule, bowlWindow, mealFinishedEvents, now::get));
+
+            cat.update();
+            assertEquals(State.DEFAULT, cat.state(), "a fresh schedule must not make the cat eat immediately");
+            assertEquals(1, foodBowl.portions());
+
+            now.addAndGet(FeedingSchedule.INTERVAL_MILLIS - 1);
+            cat.update();
+            assertEquals(State.DEFAULT, cat.state());
+            assertEquals(1, foodBowl.portions());
+
+            now.incrementAndGet();
+            cat.update();
+            assertEquals(State.EATING, cat.state());
+        } finally {
+            bowlWindow.dispose();
+            cat.window().dispose();
+        }
+    }
+
+    @Test
+    void overdueCatWaitsForFoodAndEatsAsSoonAsTheBowlIsFilled() throws Exception {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Swing cat test needs a display");
+        ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
+        Cat cat = new Cat(loader);
+        FoodBowl foodBowl = new FoodBowl(0);
+        AsyncEvent<FoodAddedEvent> foodAddedEvents = new AsyncEvent<>();
+        AsyncEvent<MealFinishedEvent> mealFinishedEvents = new AsyncEvent<>();
+        BowlWindow bowlWindow = new BowlWindow(foodBowl, loader, foodAddedEvents);
+        AtomicLong now = new AtomicLong(1_000_000);
+        try {
+            Point catLocation = cat.window().getLocation();
+            bowlWindow.restoreLocation(
+                    catLocation.x + BowlWindow.EATING_OFFSET_X,
+                    catLocation.y + BowlWindow.EATING_OFFSET_Y);
+            FeedingSchedule schedule = new FeedingSchedule(now.get() - FeedingSchedule.INTERVAL_MILLIS);
+            cat.attachFeeding(new CatFeeding(cat, schedule, bowlWindow, mealFinishedEvents, now::get));
+
+            cat.update();
+            assertEquals(State.DEFAULT, cat.state(), "an empty bowl cannot be eaten from");
+            now.addAndGet(3 * FeedingSchedule.INTERVAL_MILLIS);
+            cat.update();
+            assertEquals(State.DEFAULT, cat.state());
+
+            assertEquals(1, bowlWindow.addFood().get(2, TimeUnit.SECONDS).portions());
+            cat.update();
+            assertEquals(State.EATING, cat.state(), "food added after the deadline should start the overdue meal");
+        } finally {
+            bowlWindow.dispose();
+            cat.window().dispose();
+        }
+    }
+
+    @Test
+    void dueCatEatsForAFullMinuteAndNextMealStartsFifteenMinutesAfterThePreviousOne() throws Exception {
         Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Swing cat test needs a display");
         ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
         Cat cat = new Cat(loader);
@@ -61,10 +130,11 @@ class CatFeedingTest {
             bowlWindow.restoreLocation(
                     catLocation.x + BowlWindow.EATING_OFFSET_X,
                     catLocation.y + BowlWindow.EATING_OFFSET_Y);
-            Satiety satiety = new Satiety(20, now.get());
-            CatFeeding feeding = new CatFeeding(cat, satiety, bowlWindow, mealFinishedEvents, now::get);
+            FeedingSchedule schedule = new FeedingSchedule(now.get() - FeedingSchedule.INTERVAL_MILLIS);
+            CatFeeding feeding = new CatFeeding(cat, schedule, bowlWindow, mealFinishedEvents, now::get);
             cat.attachFeeding(feeding);
 
+            long mealStartedAt = now.get();
             cat.update();
             assertEquals(State.EATING, cat.state());
             assertEquals(Behave.EATING, cat.currentAction());
@@ -76,7 +146,7 @@ class CatFeedingTest {
 
             now.addAndGet(CatFeeding.EAT_DURATION_MILLIS - 1);
             cat.update();
-            assertEquals(State.EATING, cat.state(), "the meal must still be running just before one minute");
+            assertEquals(State.EATING, cat.state(), "the meal must still be running just before its duration ends");
             assertEquals(2, foodBowl.portions(), "no portion is consumed early");
             assertEquals(0, meals.get());
 
@@ -84,10 +154,9 @@ class CatFeedingTest {
             cat.update();
             MealFinishedEvent mealEvent = mealDelivered.get(2, TimeUnit.SECONDS);
             assertEquals(State.DEFAULT, cat.state());
-            assertEquals(55, satiety.value());
+            assertEquals(mealStartedAt, schedule.lastMealAtMillis());
             assertEquals(1, foodBowl.portions(), "exactly one portion should be consumed");
             assertEquals(1, meals.get());
-            assertEquals(55, mealEvent.satiety());
             assertEquals(1, mealEvent.remainingPortions());
         } finally {
             bowlWindow.dispose();
@@ -116,18 +185,18 @@ class CatFeedingTest {
             bowlWindow.restoreLocation(
                     catLocation.x + BowlWindow.EATING_OFFSET_X,
                     catLocation.y + BowlWindow.EATING_OFFSET_Y);
-            Satiety satiety = new Satiety(20, now.get());
-            CatFeeding feeding = new CatFeeding(cat, satiety, bowlWindow, mealFinishedEvents, now::get);
+            FeedingSchedule schedule = new FeedingSchedule(now.get() - FeedingSchedule.INTERVAL_MILLIS);
+            CatFeeding feeding = new CatFeeding(cat, schedule, bowlWindow, mealFinishedEvents, now::get);
             cat.attachFeeding(feeding);
 
             long mealStartedAt = now.get();
             cat.update();
             assertEquals(State.EATING, cat.state());
 
-            now.addAndGet(30_000);
+            long eatenBeforeMove = CatFeeding.EAT_DURATION_MILLIS / 2;
+            now.addAndGet(eatenBeforeMove);
             cat.update();
             assertEquals(State.EATING, cat.state());
-            assertEquals(20, satiety.value());
 
             // Drag the bowl away mid-meal. The cat must stop eating there and walk after it.
             Point oldBowlLocation = bowlWindow.getLocation();
@@ -151,21 +220,20 @@ class CatFeedingTest {
             assertTrue(Math.abs(target.x - reached.x) < 3 && Math.abs(target.y - reached.y) < 3,
                     "cat must be at the moved bowl when it resumes");
 
-            // 30,100 ms of eating was banked. Walking does not count; 29,899 ms remain.
-            now.addAndGet(29_899);
+            // Only the time at the bowl was banked; walking after the moved bowl does not count towards the meal.
+            long remainingEatingMillis = CatFeeding.EAT_DURATION_MILLIS - eatenBeforeMove - 100;
+            now.addAndGet(remainingEatingMillis - 1);
             cat.update();
             assertEquals(State.EATING, cat.state());
-            assertEquals(20, satiety.value());
             assertEquals(2, foodBowl.portions());
 
             now.incrementAndGet();
             cat.update();
             MealFinishedEvent mealEvent = mealDelivered.get(2, TimeUnit.SECONDS);
             assertEquals(State.DEFAULT, cat.state());
-            assertEquals(55, satiety.value());
+            assertEquals(mealStartedAt, schedule.lastMealAtMillis());
             assertEquals(1, foodBowl.portions());
             assertEquals(1, meals.get());
-            assertEquals(55, mealEvent.satiety());
             assertEquals(1, mealEvent.remainingPortions());
             assertTrue(now.get() - mealStartedAt > CatFeeding.EAT_DURATION_MILLIS,
                     "walking time extends wall-clock mealtime without shortening the eating animation");

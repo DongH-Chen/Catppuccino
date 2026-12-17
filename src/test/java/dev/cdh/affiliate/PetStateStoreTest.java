@@ -8,16 +8,17 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PetStateStoreTest {
     @TempDir
     Path tempDirectory;
 
     @Test
-    void roundTripsHiddenSatietyFoodAndBowlPosition() throws Exception {
+    void roundTripsLastMealFoodAndBowlPosition() throws Exception {
         Path file = tempDirectory.resolve("nested").resolve("state.properties");
         PetStateStore store = new PetStateStore(file);
-        PetStateStore.State expected = new PetStateStore.State(64, 12_000, 2, -120, 340);
+        PetStateStore.State expected = new PetStateStore.State(12_000, 2, -120, 340);
 
         store.save(expected);
 
@@ -25,7 +26,7 @@ class PetStateStoreTest {
     }
 
     @Test
-    void missingStateStartsFullWithAnEmptyBowl() {
+    void missingStateStartsAFreshScheduleWithAnEmptyBowl() {
         PetStateStore store = new PetStateStore(tempDirectory.resolve("missing.properties"));
 
         assertEquals(PetStateStore.State.fresh(50_000), store.load(50_000));
@@ -35,8 +36,7 @@ class PetStateStoreTest {
     void corruptFieldsFallBackIndividually() throws Exception {
         Path file = tempDirectory.resolve("state.properties");
         Files.writeString(file, """
-                satiety=999
-                satiety.updatedAt=1500
+                lastMealAt=1500
                 food.portions=not-a-number
                 bowl.x=not-a-number
                 bowl.y=400
@@ -44,20 +44,40 @@ class PetStateStoreTest {
 
         PetStateStore.State loaded = new PetStateStore(file).load(2000);
 
-        assertEquals(100, loaded.satiety());
-        assertEquals(1500, loaded.satietyUpdatedAt());
+        assertEquals(1500, loaded.lastMealAt());
         assertEquals(0, loaded.foodPortions());
         assertNull(loaded.bowlX());
         assertNull(loaded.bowlY());
     }
 
     @Test
-    void savedUpdateTimeDecaysWhileAppWasClosed() {
-        // Simulate a state saved two full intervals ago.
-        PetStateStore.State old = new PetStateStore.State(80, 1_000_000, 0, null, null);
-        long reopenedAt = 1_000_000 + 2 * Satiety.DECAY_INTERVAL_MILLIS + 1;
+    void legacySatietyFieldsAreIgnoredAndStartAFreshSchedule() throws Exception {
+        Path file = tempDirectory.resolve("state.properties");
+        Files.writeString(file, """
+                satiety=100
+                satiety.updatedAt=1500
+                food.portions=2
+                """);
 
-        Satiety satiety = new Satiety(old.satiety(), old.satietyUpdatedAt());
-        assertEquals(78, satiety.update(reopenedAt));
+        PetStateStore.State loaded = new PetStateStore(file).load(2000);
+
+        assertEquals(2000, loaded.lastMealAt());
+        assertEquals(2, loaded.foodPortions());
+    }
+
+    @Test
+    void futureLastMealTimeIsResetToNow() throws Exception {
+        Path file = tempDirectory.resolve("state.properties");
+        Files.writeString(file, "lastMealAt=9000\n");
+
+        assertEquals(2000, new PetStateStore(file).load(2000).lastMealAt());
+    }
+
+    @Test
+    void savedMealTimeLetsTheScheduleAdvanceWhileAppWasClosed() {
+        PetStateStore.State old = new PetStateStore.State(1_000_000, 0, null, null);
+        long reopenedAt = 1_000_000 + FeedingSchedule.INTERVAL_MILLIS;
+
+        assertTrue(new FeedingSchedule(old.lastMealAt()).isMealDue(reopenedAt));
     }
 }

@@ -9,17 +9,14 @@ import java.util.Objects;
 import java.util.Properties;
 
 /**
- * Small properties-file store for the hidden fullness value, leftover food and the bowl's desktop position.
- * Persisting the time of the last decay lets a closed kitten get hungry while the app is not running too.
+ * Small properties-file store for the last meal time, leftover food and the bowl's desktop position.
+ * Persisting the last meal time lets the 15-minute feeding schedule advance while the app is not running too.
  */
 public final class PetStateStore {
-    public record State(int satiety, long satietyUpdatedAt, int foodPortions, Integer bowlX, Integer bowlY) {
+    public record State(long lastMealAt, int foodPortions, Integer bowlX, Integer bowlY) {
         public State {
-            if (satiety < 0 || satiety > Satiety.MAX) {
-                throw new IllegalArgumentException("Invalid satiety: " + satiety);
-            }
-            if (satietyUpdatedAt < 0) {
-                throw new IllegalArgumentException("Invalid satiety update time: " + satietyUpdatedAt);
+            if (lastMealAt < 0) {
+                throw new IllegalArgumentException("Invalid last meal time: " + lastMealAt);
             }
             if (foodPortions < 0 || foodPortions > FoodBowl.MAX_PORTIONS) {
                 throw new IllegalArgumentException("Invalid food portions: " + foodPortions);
@@ -30,12 +27,11 @@ public final class PetStateStore {
         }
 
         public static State fresh(long now) {
-            return new State(Satiety.MAX, now, 0, null, null);
+            return new State(now, 0, null, null);
         }
     }
 
-    private static final String KEY_SATIETY = "satiety";
-    private static final String KEY_SATIETY_UPDATED = "satiety.updatedAt";
+    private static final String KEY_LAST_MEAL_AT = "lastMealAt";
     private static final String KEY_FOOD_PORTIONS = "food.portions";
     private static final String KEY_BOWL_X = "bowl.x";
     private static final String KEY_BOWL_Y = "bowl.y";
@@ -51,7 +47,8 @@ public final class PetStateStore {
     }
 
     /**
-     * Loads saved state, falling back to a fresh, full kitten for any missing or corrupt field.
+     * Loads saved state, falling back to a fresh state for any missing or corrupt field. State files written before
+     * scheduled feeding existed do not contain {@code lastMealAt}, so they start a fresh 15-minute interval.
      */
     public synchronized State load(long now) {
         State fresh = State.fresh(now);
@@ -65,11 +62,10 @@ public final class PetStateStore {
             return fresh;
         }
 
-        int satiety = readInt(properties, KEY_SATIETY, 0, Satiety.MAX, fresh.satiety());
-        long updatedAt = readLong(properties, KEY_SATIETY_UPDATED, fresh.satietyUpdatedAt());
-        if (updatedAt < 0 || updatedAt > now) {
-            // A future timestamp (for example after a clock change) would freeze decay, so restart it from now.
-            updatedAt = now;
+        long lastMealAt = readLong(properties, KEY_LAST_MEAL_AT, fresh.lastMealAt());
+        if (lastMealAt < 0 || lastMealAt > now) {
+            // A future timestamp (for example after a clock change) would postpone the next meal indefinitely.
+            lastMealAt = now;
         }
         int portions = readInt(properties, KEY_FOOD_PORTIONS, 0, FoodBowl.MAX_PORTIONS, fresh.foodPortions());
         Integer bowlX = readNullableInt(properties, KEY_BOWL_X);
@@ -77,7 +73,7 @@ public final class PetStateStore {
         if (bowlX == null) {
             bowlY = null;
         }
-        return new State(satiety, updatedAt, portions, bowlX, bowlY);
+        return new State(lastMealAt, portions, bowlX, bowlY);
     }
 
     /**
@@ -91,8 +87,7 @@ public final class PetStateStore {
         }
 
         Properties properties = new Properties();
-        properties.setProperty(KEY_SATIETY, Integer.toString(state.satiety()));
-        properties.setProperty(KEY_SATIETY_UPDATED, Long.toString(state.satietyUpdatedAt()));
+        properties.setProperty(KEY_LAST_MEAL_AT, Long.toString(state.lastMealAt()));
         properties.setProperty(KEY_FOOD_PORTIONS, Integer.toString(state.foodPortions()));
         if (state.bowlX() != null && state.bowlY() != null) {
             properties.setProperty(KEY_BOWL_X, Integer.toString(state.bowlX()));

@@ -46,13 +46,11 @@ public final class Stage extends JPanel {
 
     @Override
     protected void paintComponent(Graphics g) {
-        Graphics2D g2d = (Graphics2D) g.create();
-        try {
-            paintCat(g2d);
-            paintBubbleIfNeeded(g2d);
-        } finally {
-            g2d.dispose();
-        }
+        // Swing already hands paintComponent a disposable graphics context. Drawing through it directly avoids a
+        // fresh Graphics2D copy on every animation frame; this panel does not change any of its rendering state.
+        Graphics2D g2d = (Graphics2D) g;
+        paintCat(g2d);
+        paintBubbleIfNeeded(g2d);
     }
 
     private void paintCat(Graphics2D g2d) {

@@ -8,18 +8,18 @@ import java.io.IOException;
  */
 public final class PetStatePersister {
     private final PetStateStore stateStore;
-    private final Satiety satiety;
+    private final FeedingSchedule schedule;
     private final FoodBowl foodBowl;
     private final BowlWindow bowlWindow;
     private boolean saveErrorReported;
 
     public PetStatePersister(
             PetStateStore stateStore,
-            Satiety satiety,
+            FeedingSchedule schedule,
             FoodBowl foodBowl,
             BowlWindow bowlWindow) {
         this.stateStore = stateStore;
-        this.satiety = satiety;
+        this.schedule = schedule;
         this.foodBowl = foodBowl;
         this.bowlWindow = bowlWindow;
     }
@@ -33,13 +33,10 @@ public final class PetStatePersister {
     }
 
     public void saveNow() {
-        long now = System.currentTimeMillis();
-        satiety.update(now);
         Point bowlLocation = bowlWindow.getLocation();
         try {
             stateStore.save(new PetStateStore.State(
-                    satiety.value(),
-                    satiety.lastUpdatedAtMillis(),
+                    schedule.lastMealAtMillis(),
                     foodBowl.portions(),
                     bowlLocation.x,
                     bowlLocation.y));

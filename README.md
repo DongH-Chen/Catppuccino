@@ -18,7 +18,7 @@ company during your work or study time, bringing a touch of relaxation and delig
 - **Low Resource Usage**: Built with Java **Swing**, it uses minimal system resources.
 - **Cross-Platform**: Supports Windows, macOS and Linux.
 - **Four Skins Are Randomly Selected**: calico cat, grey tabby cat, orange cat and white cat.
-- **Hidden Fullness & Feeding**: A hidden fullness value starts at 100 and drops by 1 every 5 minutes. Click the cat bowl to add a portion of kibble, and a hungry kitten will walk over and play its dedicated eating animation for a full minute. If the bowl is moved mid-meal, the kitten pauses eating, catches up to the bowl and finishes its remaining time there.
+- **Scheduled Feeding**: There is no fullness score or cap. A meal becomes due 15 minutes after the previous meal began; for a new pet, the first meal is due 15 minutes after launch. Click the cat bowl to add a portion of kibble, and a kitten whose meal is due will walk over and play its dedicated eating animation for the full meal duration. If the bowl is empty when the meal is due, the kitten waits and eats as soon as food is added. If the bowl is moved mid-meal, the kitten pauses eating, catches up to the bowl and finishes its remaining time there.
 - **No dependencies**: No additional third-party library dependencies, run out of box.
 
 ## Sprite Resources
@@ -68,21 +68,28 @@ the updated orange sheet opened in Pixelorama v1.2.4.
     ./gradlew run
 ```
 
+The Gradle run task and generated start scripts use `-XX:+UseSerialGC -Xms16m -Xmx64m`, configured in
+`build.gradle.kts`. A single-threaded collector and a compact heap keep the JVM's committed memory low for this small
+desktop pet. Pass the same options as JVM arguments if you launch the jar or a jpackage image directly.
+
 ## How to Use
 
 - **Interact**: Try clicking or dragging the kitten with your mouse to see its reactions! Right-click the kitten (or use the tray icon) to exit.
 
 - **Feed**: Click the bowl beside the kitten to add one portion of kibble, up to 3 portions. The small gold pips under
-  the bowl show how many portions are left. Fullness is hidden: it starts at 100, drops by 1 every 5 minutes, and when
-  it reaches 30 or below the kitten stops what it is doing and walks to the bowl if food is available. One portion
-  restores 35 fullness and is eaten over one full minute of the `EATING` animation. If you drag the bowl away while the
-  kitten is eating, its meal timer pauses, it walks to the bowl's new position, and then resumes eating for the time
-  that was left. You can also drag the bowl before a meal to choose where the kitten should go.
+  the bowl show how many portions are left. Feeding follows a 15-minute schedule instead of a fullness value: once
+  15 minutes have passed since the previous meal began, the kitten stops what it is doing and walks to the bowl
+  if food is available. If the bowl is empty at that time, it remains due and eats as soon as you add food. One
+  portion is eaten over the full `EATING` animation, and the next 15-minute interval starts when that
+  meal begins. If you drag the bowl away while the kitten is eating, its meal timer pauses, it walks to the bowl's
+  new position, and then resumes eating for the time that was left. You can also drag the bowl before a meal to
+  choose where the kitten should go.
 
 - **Ignore It**: Don't worry, it will entertain itself happily without getting in your way.
 
-The hidden fullness, leftover food and bowl position are saved in `~/.catppuccino/state.properties`, including decay
-while the app is closed. Delete that file to start again with a full kitten and an empty bowl.
+The last meal time, leftover food and bowl position are saved in `~/.catppuccino/state.properties`, so time spent
+closed counts towards the 15-minute interval. State files from older versions are accepted: their satiety fields are
+ignored and a fresh 15-minute interval starts. Delete that file to start again with a fresh schedule and an empty bowl.
 
 Food-added and meal-finished notifications are published asynchronously through `AsyncEvent` on Swing's single
 event-dispatch thread and persisted by `PetStatePersister`; no worker threads or executors are created for these events.

@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "dev.cdh"
-version = "1.0"
+version = "1.1"
 
 repositories {
     mavenCentral()
@@ -13,6 +13,13 @@ repositories {
 application {
     mainClass = "dev.cdh.Main"
     mainModule = "dev.cdh"
+    // A desktop pet has a very small live set and no throughput-heavy work. Serial GC and a compact heap keep the
+    // JVM's committed memory low; the generated run scripts and distributions inherit these options.
+    applicationDefaultJvmArgs = listOf(
+        "-XX:+UseSerialGC",
+        "-Xms16m",
+        "-Xmx64m"
+    )
 }
 
 dependencies {

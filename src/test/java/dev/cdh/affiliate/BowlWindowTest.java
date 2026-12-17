@@ -8,6 +8,7 @@ import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Point;
 import java.awt.event.MouseEvent;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -15,8 +16,30 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class BowlWindowTest {
+
+    @Test
+    void reusableTargetMatchesTheAllocatingVariant() throws Exception {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Swing window test needs a display");
+        ResourcesLoader loader = new ResourcesLoader(ResourcesLoader.availableCatTypes().getFirst());
+        AsyncEvent<FoodAddedEvent> events = new AsyncEvent<>();
+        AtomicReference<BowlWindow> windowRef = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> {
+            BowlWindow window = new BowlWindow(new FoodBowl(), loader, events);
+            window.restoreLocation(300, 200);
+            windowRef.set(window);
+        });
+        BowlWindow window = windowRef.get();
+        try {
+            Point reusable = new Point(-1, -1);
+            assertSame(reusable, window.catTarget(reusable));
+            assertEquals(window.catTarget(), reusable);
+        } finally {
+            SwingUtilities.invokeAndWait(window::dispose);
+        }
+    }
 
     @Test
     void oneLeftClickAddsExactlyOnePortionAndFullBowlIgnoresClicks() throws Exception {

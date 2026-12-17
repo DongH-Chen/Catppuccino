@@ -108,8 +108,17 @@ public final class BowlWindow extends JWindow {
      * Clamped to the area the kitten can actually reach, even when the bowl is dragged to a screen edge.
      */
     public Point catTarget() {
-        Point location = getLocation();
-        Point target = new Point(location.x - EATING_OFFSET_X, location.y - EATING_OFFSET_Y);
+        return catTarget(new Point());
+    }
+
+    /**
+     * Writes the current eating target into {@code target} without allocating a new point. Callers on the animation
+     * timer can reuse one point instead of creating garbage every tick.
+     */
+    public Point catTarget(Point target) {
+        Objects.requireNonNull(target, "target");
+        getLocation(target);
+        target.translate(-EATING_OFFSET_X, -EATING_OFFSET_Y);
         Movement.clampToScreen(target, Layout.WINDOW_SIZE, Layout.WINDOW_SIZE);
         return target;
     }
@@ -169,15 +178,12 @@ public final class BowlWindow extends JWindow {
             if (frames.isEmpty()) {
                 return;
             }
-            Graphics2D g2d = (Graphics2D) g.create();
-            try {
-                // One drawing is used for any non-empty amount; the small gold pips show how many portions remain.
-                int frameIndex = bowl.hasFood() ? Math.min(1, frames.size() - 1) : 0;
-                g2d.drawImage(frames.get(frameIndex), 0, 0, null);
-                paintFoodPips(g2d);
-            } finally {
-                g2d.dispose();
-            }
+            // Swing supplies a disposable graphics context; reuse it rather than copying it on every repaint.
+            Graphics2D g2d = (Graphics2D) g;
+            // One drawing is used for any non-empty amount; the small gold pips show how many portions remain.
+            int frameIndex = bowl.hasFood() ? Math.min(1, frames.size() - 1) : 0;
+            g2d.drawImage(frames.get(frameIndex), 0, 0, null);
+            paintFoodPips(g2d);
         }
 
         private void paintFoodPips(Graphics2D g2d) {
