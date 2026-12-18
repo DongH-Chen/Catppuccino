@@ -3,6 +3,8 @@ package dev.cdh.constants;
 public enum BubbleState implements Animate {
     ZZZ(4, 18),
     HEART(4, 30),
+    /** The low-mood reply: a four-frame wobble with tousled tufts and a tangled two-tone scribble. */
+    MESSY(4, 15),
     NONE(-1, -1);
 
     private final int delay;

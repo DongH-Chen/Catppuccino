@@ -14,40 +14,52 @@ company during your work or study time, bringing a touch of relaxation and delig
 ## Feature
 
 - **Adorable Interactions**: The kitten has multiple states, including walking, stretching, napping.
+- **Mood & Reactions**: A new kitten starts with **50 / 100** mood, and loses one point for every two minutes
+  that pass, including time while the app is closed. Mood never goes below 0. Below 50, a click gets the tousled
+  **messy** bubble; at 50 or above it gets the **heart** bubble. Petting restores 5 mood, adding a portion of
+  food restores 10, and finishing a meal restores 5 more, up to 100.
 - **Desktop Roaming**: It intelligently moves around the edges of your screen without interrupting your work.
 - **Low Resource Usage**: Built with Java **Swing**, it uses minimal system resources.
 - **Cross-Platform**: Supports Windows, macOS and Linux.
-- **Four Skins Are Randomly Selected**: calico cat, grey tabby cat, orange cat and white cat.
+- **Chooseable Skins**: calico cat, grey tabby cat, orange cat and white cat can be picked from the tray menu or the
+  Settings window. The saved selection is restored on the next launch; the `Random` option keeps the original
+  random-skin behaviour.
+- **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu
+  for **Cat skin**, **Always on top**, **Do not disturb** and **Exit**. Every change is saved immediately.
+- **Do Not Disturb**: Enabling this mode puts the kitten to sleep straight away and keeps it asleep: feeding, roaming,
+  animation transitions and pointer reactions are suspended, and petting or feeding cannot raise its mood. Disable it
+  to return to normal behaviour. Mood still ages while resting.
 - **Scheduled Feeding**: There is no fullness score or cap. A meal becomes due 15 minutes after the previous meal began; for a new pet, the first meal is due 15 minutes after launch. Click the cat bowl to add a portion of kibble, and a kitten whose meal is due will walk over and play its dedicated eating animation for the full meal duration. If the bowl is empty when the meal is due, the kitten waits and eats as soon as food is added. If the bowl is moved mid-meal, the kitten pauses eating, catches up to the bowl and finishes its remaining time there.
 - **No dependencies**: No additional third-party library dependencies, run out of box.
+
+## Project Structure
+
+The production code is split into focused packages under `src/main/java/dev/cdh`:
+
+| Package | Responsibility |
+| --- | --- |
+| `dev.cdh` | `Main`, the minimal executable entry point |
+| `dev.cdh.app` | Application composition root and timer-driven runtime |
+| `dev.cdh.cat` | Cat state, behaviour rules, animation, mood, movement, feeding behaviour, window and painting |
+| `dev.cdh.feeding` | Feeding schedule, bowl model and window, and feeding events |
+| `dev.cdh.settings` | Settings model, persistence, runtime application, settings window and tray menu |
+| `dev.cdh.persistence` | Pet state storage and periodic saving |
+| `dev.cdh.resources` | Sprite-sheet loading and skin metadata |
+| `dev.cdh.event` | Asynchronous event delivery |
+| `dev.cdh.constants` | Shared animation, layout and state constants |
+
+Tests mirror these packages. `Main` only delegates to `CatppuccinoApplication`, so startup wiring and lifecycle
+concerns stay out of the entry point.
 
 ## Sprite Resources
 
 - `src/main/resources/sprites/cats/*.png`: one sprite sheet per cat, holding all of that cat's animation frames. Cat types are discovered from the PNG file names in this directory.
-- `src/main/resources/sprites/common.png`: frames shared by every cat (`zzz`, `heart`), stored only once.
+- `src/main/resources/sprites/common.png`: frames shared by every cat (`zzz`, `heart`, `messy`), stored only once.
 - `src/main/resources/sprites/bowl.png`: the two-frame 32×32 food-bowl sheet (empty and filled), scaled up with nearest-neighbour interpolation in game.
 - `src/main/resources/sprites.properties`: the sheet layout read by `ResourcesLoader`; frame counts come from `Behave` and `BubbleState`.
 
 The original sheets were packed from the previous per-frame images by `tools/build_sprite_sheets.py`; the new
 `EATING` row (row 10) was then added to every skin as described below.
-
-### Cat Bowl Art
-
-![Empty and filled cat bowl](art/cat_bowl_preview.png)
-
-The bowl is a 32×32 pixel-art sprite with a mint ceramic body, cream rim and a small fish emblem. The editable
-two-frame Pixelorama project lives in `art/cat_bowl.pxo`; `art/cat_bowl_in_pixelorama.png` shows it opened in
-Pixelorama v1.2.4. Frame 1 is the empty bowl and frame 2 adds the golden kibble mound.
-
-### Cat Eating Animation
-
-![Eating animation for all four cat skins](art/cat_eating_preview.png)
-
-Every cat sheet is now 128×352 pixels: the original ten rows are unchanged, and row 10 holds a new four-frame
-`EATING` animation (32×32 per frame). The frames alternate between an upright ready pose and a lowered head with a
-little pink tongue and closed eyes, forming a one-second head-bob loop at 8 game ticks per frame. The editable
-Pixelorama projects used to update the four sheets are in `art/eating/`; `art/cat_eating_in_pixelorama.png` shows
-the updated orange sheet opened in Pixelorama v1.2.4.
 
 ## Quick Start
 
@@ -74,7 +86,10 @@ desktop pet. Pass the same options as JVM arguments if you launch the jar or a j
 
 ## How to Use
 
-- **Interact**: Try clicking or dragging the kitten with your mouse to see its reactions! Right-click the kitten (or use the tray icon) to exit.
+- **Interact**: Try clicking or dragging the kitten with your mouse to see its reactions! A click looks at the mood
+  before its reward is applied: below 50 shows the **messy** bubble, while 50 or above shows the **heart** bubble.
+  Each click then adds 5 mood. Dragging the kitten and releasing it adds 5 mood once; a release that did not move the
+  kitten does not count as another interaction. Right-click the tray icon and choose **Exit** to quit.
 
 - **Feed**: Click the bowl beside the kitten to add one portion of kibble, up to 3 portions. The small gold pips under
   the bowl show how many portions are left. Feeding follows a 15-minute schedule instead of a fullness value: once
@@ -83,13 +98,23 @@ desktop pet. Pass the same options as JVM arguments if you launch the jar or a j
   portion is eaten over the full `EATING` animation, and the next 15-minute interval starts when that
   meal begins. If you drag the bowl away while the kitten is eating, its meal timer pauses, it walks to the bowl's
   new position, and then resumes eating for the time that was left. You can also drag the bowl before a meal to
-  choose where the kitten should go.
+  choose where the kitten should go. Successfully adding one portion restores 10 mood; finishing that meal restores
+  another 5. A click on an already full bowl adds no food and therefore no mood.
 
 - **Ignore It**: Don't worry, it will entertain itself happily without getting in your way.
 
-The last meal time, leftover food and bowl position are saved in `~/.catppuccino/state.properties`, so time spent
-closed counts towards the 15-minute interval. State files from older versions are accepted: their satiety fields are
-ignored and a fresh 15-minute interval starts. Delete that file to start again with a fresh schedule and an empty bowl.
+- **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu.
+  The Settings window and tray menu both provide skin selection, **Always on top** and **Do not disturb**, and toggling
+  either one updates the other. **Always on top** applies to both the cat and the bowl windows. **Do not disturb**
+  makes the kitten sleep immediately and ignores clicks, drags, wandering and feeding until the mode is turned off.
+  The tray menu also has **Exit**.
+
+The last meal time, leftover food, bowl position, current mood and its two-minute decay anchor are saved in
+`~/.catppuccino/state.properties`, so time spent closed counts towards both the 15-minute feeding interval and mood
+decay. State files from older versions are accepted: their satiety fields are ignored, a fresh 15-minute interval
+starts, and a missing or corrupt mood pair defaults to 50 with a fresh decay interval. Delete that file to start again
+with a fresh schedule, an empty bowl and 50 mood. The selected skin, always-on-top preference and do-not-disturb mode
+are saved separately in `~/.catppuccino/settings.properties`.
 
 Food-added and meal-finished notifications are published asynchronously through `AsyncEvent` on Swing's single
 event-dispatch thread and persisted by `PetStatePersister`; no worker threads or executors are created for these events.
