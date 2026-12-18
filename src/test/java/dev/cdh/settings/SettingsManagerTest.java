@@ -8,6 +8,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsManagerTest {
     private static final List<String> SKINS = List.of("calico_cat", "orange_cat");
@@ -49,5 +50,22 @@ class SettingsManagerTest {
         assertEquals(AppSettings.DEFAULTS, manager.settings());
         assertThrows(IllegalArgumentException.class,
                 () -> new SettingsManager(store, SKINS, new AppSettings("unknown_cat", true, false)));
+    }
+
+    @Test
+    void followPointerChangesArePersistedAndDeliveredOnce() {
+        SettingsStore store = new SettingsStore(tempDirectory.resolve("settings.properties"));
+        SettingsManager manager = new SettingsManager(store, SKINS, AppSettings.DEFAULTS);
+        List<AppSettings> notifications = new ArrayList<>();
+        manager.subscribe(notifications::add);
+
+        manager.setFollowPointer(true);
+        manager.setFollowPointer(true);
+
+        AppSettings expected = new AppSettings(AppSettings.RANDOM_SKIN, true, false, true);
+        assertEquals(expected, manager.settings());
+        assertTrue(manager.settings().followPointer());
+        assertEquals(expected, store.load(SKINS));
+        assertEquals(List.of(expected), notifications);
     }
 }

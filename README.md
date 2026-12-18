@@ -19,16 +19,21 @@ company during your work or study time, bringing a touch of relaxation and delig
   **messy** bubble; at 50 or above it gets the **heart** bubble. Petting restores 5 mood, adding a portion of
   food restores 10, and finishing a meal restores 5 more, up to 100.
 - **Desktop Roaming**: It intelligently moves around the edges of your screen without interrupting your work.
+- **Follow Pointer**: Turn on **Follow pointer** from the tray menu or Settings window and the kitten walks toward
+  the mouse pointer. When the pointer stops, the kitten settles at that spot, lies down and curls up or falls asleep.
+  Moving the pointer wakes it again. A due meal, dragging the cat and **Do not disturb** temporarily take priority;
+  following resumes once they are done.
 - **Low Resource Usage**: Built with Java **Swing**, it uses minimal system resources.
 - **Cross-Platform**: Supports Windows, macOS and Linux.
 - **Chooseable Skins**: calico cat, grey tabby cat, orange cat and white cat can be picked from the tray menu or the
   Settings window. The saved selection is restored on the next launch; the `Random` option keeps the original
   random-skin behaviour.
 - **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu
-  for **Cat skin**, **Always on top**, **Do not disturb** and **Exit**. Every change is saved immediately.
+  for **Cat skin**, **Always on top**, **Do not disturb**, **Follow pointer** and **Exit**. Every change is saved
+  immediately.
 - **Do Not Disturb**: Enabling this mode puts the kitten to sleep straight away and keeps it asleep: feeding, roaming,
-  animation transitions and pointer reactions are suspended, and petting or feeding cannot raise its mood. Disable it
-  to return to normal behaviour. Mood still ages while resting.
+  following, animation transitions and pointer reactions are suspended, and petting or feeding cannot raise its mood.
+  Disable it to return to normal behaviour. Mood still ages while resting.
 - **Scheduled Feeding**: There is no fullness score or cap. A meal becomes due 15 minutes after the previous meal began; for a new pet, the first meal is due 15 minutes after launch. Click the cat bowl to add a portion of kibble, and a kitten whose meal is due will walk over and play its dedicated eating animation for the full meal duration. If the bowl is empty when the meal is due, the kitten waits and eats as soon as food is added. If the bowl is moved mid-meal, the kitten pauses eating, catches up to the bowl and finishes its remaining time there.
 - **No dependencies**: No additional third-party library dependencies, run out of box.
 
@@ -40,7 +45,7 @@ The production code is split into focused packages under `src/main/java/dev/cdh`
 | --- | --- |
 | `dev.cdh` | `Main`, the minimal executable entry point |
 | `dev.cdh.app` | Application composition root and timer-driven runtime |
-| `dev.cdh.cat` | Cat state, behaviour rules, animation, mood, movement, feeding behaviour, window and painting |
+| `dev.cdh.cat` | Cat state, behaviour rules, animation, mood, movement, feeding behaviour, pointer following, window and painting |
 | `dev.cdh.feeding` | Feeding schedule, bowl model and window, and feeding events |
 | `dev.cdh.settings` | Settings model, persistence, runtime application, settings window and tray menu |
 | `dev.cdh.persistence` | Pet state storage and periodic saving |
@@ -104,17 +109,19 @@ desktop pet. Pass the same options as JVM arguments if you launch the jar or a j
 - **Ignore It**: Don't worry, it will entertain itself happily without getting in your way.
 
 - **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu.
-  The Settings window and tray menu both provide skin selection, **Always on top** and **Do not disturb**, and toggling
-  either one updates the other. **Always on top** applies to both the cat and the bowl windows. **Do not disturb**
-  makes the kitten sleep immediately and ignores clicks, drags, wandering and feeding until the mode is turned off.
-  The tray menu also has **Exit**.
+  The Settings window and tray menu both provide skin selection, **Always on top**, **Do not disturb** and
+  **Follow pointer**, and toggling either one updates the other. **Always on top** applies to both the cat and the
+  bowl windows. **Do not disturb** makes the kitten sleep immediately and ignores clicks, drags, wandering, feeding
+  and following until the mode is turned off. **Follow pointer** makes the kitten walk toward the mouse pointer; when
+  the pointer rests in one place for a moment, the kitten lies down there and curls up or falls asleep. Move the
+  pointer again to wake it and continue following. The tray menu also has **Exit**.
 
 The last meal time, leftover food, bowl position, current mood and its two-minute decay anchor are saved in
 `~/.catppuccino/state.properties`, so time spent closed counts towards both the 15-minute feeding interval and mood
 decay. State files from older versions are accepted: their satiety fields are ignored, a fresh 15-minute interval
 starts, and a missing or corrupt mood pair defaults to 50 with a fresh decay interval. Delete that file to start again
-with a fresh schedule, an empty bowl and 50 mood. The selected skin, always-on-top preference and do-not-disturb mode
-are saved separately in `~/.catppuccino/settings.properties`.
+with a fresh schedule, an empty bowl and 50 mood. The selected skin, always-on-top, do-not-disturb and follow-pointer
+preferences are saved separately in `~/.catppuccino/settings.properties`.
 
 Food-added and meal-finished notifications are published asynchronously through `AsyncEvent` on Swing's single
 event-dispatch thread and persisted by `PetStatePersister`; no worker threads or executors are created for these events.

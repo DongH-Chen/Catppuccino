@@ -16,6 +16,7 @@ public final class SettingsStore {
     private static final String KEY_SKIN = "skin";
     private static final String KEY_ALWAYS_ON_TOP = "alwaysOnTop";
     private static final String KEY_DO_NOT_DISTURB = "doNotDisturb";
+    private static final String KEY_FOLLOW_POINTER = "followPointer";
 
     private final Path file;
 
@@ -49,7 +50,8 @@ public final class SettingsStore {
         }
         boolean alwaysOnTop = readBoolean(properties, KEY_ALWAYS_ON_TOP, defaults.alwaysOnTop());
         boolean doNotDisturb = readBoolean(properties, KEY_DO_NOT_DISTURB, defaults.doNotDisturb());
-        return new AppSettings(skin, alwaysOnTop, doNotDisturb);
+        boolean followPointer = readBoolean(properties, KEY_FOLLOW_POINTER, defaults.followPointer());
+        return new AppSettings(skin, alwaysOnTop, doNotDisturb, followPointer);
     }
 
     /**
@@ -66,6 +68,7 @@ public final class SettingsStore {
         properties.setProperty(KEY_SKIN, settings.skin());
         properties.setProperty(KEY_ALWAYS_ON_TOP, Boolean.toString(settings.alwaysOnTop()));
         properties.setProperty(KEY_DO_NOT_DISTURB, Boolean.toString(settings.doNotDisturb()));
+        properties.setProperty(KEY_FOLLOW_POINTER, Boolean.toString(settings.followPointer()));
 
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try (var output = Files.newOutputStream(temp)) {

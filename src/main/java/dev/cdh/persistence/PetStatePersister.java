@@ -3,9 +3,8 @@ package dev.cdh.persistence;
 import dev.cdh.cat.CatMood;
 import dev.cdh.feeding.BowlWindow;
 import dev.cdh.feeding.FeedingSchedule;
-import dev.cdh.feeding.FoodAddedEvent;
 import dev.cdh.feeding.FoodBowl;
-import dev.cdh.feeding.MealFinishedEvent;
+
 import java.awt.Point;
 import java.io.IOException;
 
@@ -33,11 +32,11 @@ public final class PetStatePersister {
         this.mood = mood;
     }
 
-    public void onFoodAdded(FoodAddedEvent event) {
+    public void onFoodAdded() {
         saveNow();
     }
 
-    public void onMealFinished(MealFinishedEvent event) {
+    public void onMealFinished() {
         saveNow();
     }
 

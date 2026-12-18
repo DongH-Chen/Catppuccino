@@ -20,7 +20,6 @@ public final class CatMood {
     public static final int MAX = 100;
     public static final int MIN = 0;
     public static final long DECAY_INTERVAL_MILLIS = Duration.ofMinutes(2).toMillis();
-    public static final int DECAY_STEP = 1;
 
     /** Values below this threshold count as low, values at or above it count as high. */
     public static final int LOW_MOOD_THRESHOLD = 50;

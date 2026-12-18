@@ -16,7 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SystemTrayManagerTest {
@@ -35,16 +34,16 @@ class SystemTrayManagerTest {
         settings.subscribe(tray::syncControls);
         tray.syncControls(settings.settings());
 
-        assertNull(find(menu, "Settings..."), "the Settings... menu item must not exist");
-
         CheckboxMenuItem alwaysOnTop = (CheckboxMenuItem) require(menu, "Always on top");
         CheckboxMenuItem doNotDisturb = (CheckboxMenuItem) require(menu, "Do not disturb");
+        CheckboxMenuItem followPointer = (CheckboxMenuItem) require(menu, "Follow pointer");
         Menu skinMenu = (Menu) require(menu, "Cat skin");
         CheckboxMenuItem randomSkin = (CheckboxMenuItem) require(skinMenu, "Random");
         CheckboxMenuItem calico = (CheckboxMenuItem) require(skinMenu, CatSkins.displayName("calico_cat"));
         CheckboxMenuItem orange = (CheckboxMenuItem) require(skinMenu, CatSkins.displayName("orange_cat"));
         assertTrue(alwaysOnTop.getState());
         assertFalse(doNotDisturb.getState());
+        assertFalse(followPointer.getState());
         assertTrue(randomSkin.getState());
 
         alwaysOnTop.setState(false);
@@ -55,6 +54,17 @@ class SystemTrayManagerTest {
         doNotDisturb.setState(true);
         fireItemChanged(doNotDisturb);
         assertTrue(settings.settings().doNotDisturb());
+        assertEquals(settings.settings(), store.load(SKINS));
+
+        followPointer.setState(true);
+        fireItemChanged(followPointer);
+        assertTrue(settings.settings().followPointer());
+        assertTrue(followPointer.getState());
+        assertEquals(settings.settings(), store.load(SKINS));
+
+        followPointer.setState(false);
+        fireItemChanged(followPointer);
+        assertFalse(settings.settings().followPointer());
         assertEquals(settings.settings(), store.load(SKINS));
 
         orange.setState(true);

@@ -34,6 +34,7 @@ public final class SystemTrayManager {
     private CheckboxMenuItem randomSkinItem;
     private CheckboxMenuItem alwaysOnTopItem;
     private CheckboxMenuItem doNotDisturbItem;
+    private CheckboxMenuItem followPointerItem;
     private boolean syncing;
 
     public SystemTrayManager(SettingsManager settingsManager, List<String> availableSkins, Runnable openSettings) {
@@ -102,6 +103,14 @@ public final class SystemTrayManager {
             }
         });
         menu.add(doNotDisturbItem);
+
+        followPointerItem = new CheckboxMenuItem("Follow pointer");
+        followPointerItem.addItemListener(_ -> {
+            if (!syncing) {
+                settingsManager.setFollowPointer(followPointerItem.getState());
+            }
+        });
+        menu.add(followPointerItem);
         menu.addSeparator();
 
         MenuItem exit = new MenuItem("Exit");
@@ -122,6 +131,7 @@ public final class SystemTrayManager {
             }
             alwaysOnTopItem.setState(current.alwaysOnTop());
             doNotDisturbItem.setState(current.doNotDisturb());
+            followPointerItem.setState(current.followPointer());
         } finally {
             syncing = false;
         }

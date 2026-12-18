@@ -45,12 +45,14 @@ class SettingsWindowTest {
         });
         JDialog dialog = dialogRef.get();
         try {
-            Container content = (Container) dialog.getContentPane();
+            Container content = dialog.getContentPane();
             JCheckBox alwaysOnTop = requireCheckBox(content, "Always on top");
             JCheckBox doNotDisturb = requireCheckBox(content, "Do not disturb");
+            JCheckBox followPointer = requireCheckBox(content, "Follow pointer");
             JComboBox<?> skinCombo = requireComboBox(content);
             assertTrue(alwaysOnTop.isSelected());
             assertFalse(doNotDisturb.isSelected());
+            assertFalse(followPointer.isSelected());
             assertEquals(0, skinCombo.getSelectedIndex(), "Random should be selected by default");
 
             SwingUtilities.invokeAndWait(alwaysOnTop::doClick);
@@ -61,6 +63,11 @@ class SettingsWindowTest {
             assertTrue(manager.settings().doNotDisturb());
             assertEquals(manager.settings(), store.load(SKINS));
 
+            SwingUtilities.invokeAndWait(followPointer::doClick);
+            assertTrue(manager.settings().followPointer());
+            assertTrue(followPointer.isSelected());
+            assertEquals(manager.settings(), store.load(SKINS));
+
             SwingUtilities.invokeAndWait(() -> skinCombo.setSelectedIndex(2));
             assertEquals(SKINS.get(1), manager.settings().skin());
             assertEquals(manager.settings(), store.load(SKINS));
@@ -68,10 +75,12 @@ class SettingsWindowTest {
             SwingUtilities.invokeAndWait(() -> {
                 manager.setAlwaysOnTop(true);
                 manager.setDoNotDisturb(false);
-                manager.setSkin(SKINS.get(0));
+                manager.setFollowPointer(false);
+                manager.setSkin(SKINS.getFirst());
             });
             assertTrue(alwaysOnTop.isSelected());
             assertFalse(doNotDisturb.isSelected());
+            assertFalse(followPointer.isSelected());
             assertEquals(1, skinCombo.getSelectedIndex());
         } finally {
             SwingUtilities.invokeAndWait(dialog::dispose);

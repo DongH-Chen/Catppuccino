@@ -176,7 +176,7 @@ class CatMoodInteractionTest {
         Cat cat = new Cat(LOADER, CatEvents.defaultRegistry(), mood);
         AsyncEvent<FoodAddedEvent> foodAddedEvents = new AsyncEvent<>();
         MoodReactions reactions = new MoodReactions(cat);
-        foodAddedEvents.subscribe(reactions::onFoodAdded);
+        foodAddedEvents.subscribe(_ -> reactions.onFoodAdded());
         try {
             foodAddedEvents.publish(new FoodAddedEvent(1)).get(2, TimeUnit.SECONDS);
             assertEquals(60, mood.value());

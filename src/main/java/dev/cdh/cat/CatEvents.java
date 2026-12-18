@@ -148,8 +148,8 @@ public final class CatEvents {
 
     private static void registerWandering(EventRegistry<Cat> registry) {
         registry.register(EventRule.of(CatEventType.WANDER_TIMER, "start-wandering",
-                // Never interrupt a walk to the bowl or a meal, and never start wandering while being carried.
-                cat -> cat.state() == State.DEFAULT && !cat.isDragging(),
+                // Never interrupt a walk to the bowl or a meal, and never wander while carried or following the pointer.
+                cat -> cat.state() == State.DEFAULT && !cat.isDragging() && !cat.isFollowPointer(),
                 cat -> {
                     if (RANDOM.nextBoolean()) {
                         return;

@@ -67,6 +67,24 @@ public final class Movement {
         }
     }
 
+    /**
+     * Picks the next walking direction toward {@code target}, preferring the horizontal axis while it is farther
+     * than {@code arrivalDistance}.
+     *
+     * @return the direction to walk, or {@code null} when both axes are within the arrival distance
+     */
+    public static Behave stepToward(Point location, Point target, int arrivalDistance) {
+        int dx = target.x - location.x;
+        int dy = target.y - location.y;
+        if (Math.abs(dx) >= arrivalDistance) {
+            return dx > 0 ? Behave.RIGHT : Behave.LEFT;
+        }
+        if (Math.abs(dy) >= arrivalDistance) {
+            return dy > 0 ? Behave.DOWN : Behave.UP;
+        }
+        return null;
+    }
+
     public static Point generateRandomTarget(Point currentPos, int windowWidth, int windowHeight) {
         // Prevent nextInt from having a negative bound due to tiny screens or unusual window sizes
         int width = Math.max(1, VIRTUAL_BOUNDS.width - windowWidth - 20);

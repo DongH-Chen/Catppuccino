@@ -51,6 +51,10 @@ public final class SettingsManager {
         update(settings.withDoNotDisturb(doNotDisturb));
     }
 
+    public void setFollowPointer(boolean followPointer) {
+        update(settings.withFollowPointer(followPointer));
+    }
+
     /**
      * Adds a listener for future changes and returns a handle that removes it again.
      * The initial settings are available from {@link #settings()}.

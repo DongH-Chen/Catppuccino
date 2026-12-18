@@ -19,7 +19,7 @@ public final class MoodReactions {
      * published, so a click that adds nothing cannot be used to farm mood. Feeding is ignored while resting in
      * do-not-disturb mode.
      */
-    public void onFoodAdded(FoodAddedEvent event) {
+    public void onFoodAdded() {
         if (!cat.isDoNotDisturb()) {
             cat.mood().increase(CatMood.FOOD_SERVED_GAIN);
         }

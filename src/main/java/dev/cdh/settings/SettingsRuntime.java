@@ -35,6 +35,7 @@ public final class SettingsRuntime {
         cat.window().setAlwaysOnTop(settings.alwaysOnTop());
         bowlWindow.setAlwaysOnTop(settings.alwaysOnTop());
         cat.setDoNotDisturb(settings.doNotDisturb());
+        cat.setFollowPointer(settings.followPointer());
     }
 
     private void applyChangedSettings(AppSettings next) {
@@ -52,6 +53,9 @@ public final class SettingsRuntime {
         }
         if (next.doNotDisturb() != previous.doNotDisturb()) {
             cat.setDoNotDisturb(next.doNotDisturb());
+        }
+        if (next.followPointer() != previous.followPointer()) {
+            cat.setFollowPointer(next.followPointer());
         }
         appliedSettings = next;
     }

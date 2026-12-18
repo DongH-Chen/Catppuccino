@@ -48,13 +48,13 @@ class AsyncEventTest {
     }
 
     @Test
-    void failedSubscriberCompletesTheFutureExceptionallyButStillNotifiesLaterSubscribers() throws Exception {
+    void failedSubscriberCompletesTheFutureExceptionallyButStillNotifiesLaterSubscribers() {
         AsyncEvent<String> event = new AsyncEvent<>();
         AtomicBoolean secondRan = new AtomicBoolean();
-        event.subscribe(value -> {
+        event.subscribe(_ -> {
             throw new IllegalStateException("subscriber failed");
         });
-        event.subscribe(value -> secondRan.set(true));
+        event.subscribe(_ -> secondRan.set(true));
 
         CompletableFuture<String> completion = event.publish("meal");
 

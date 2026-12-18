@@ -52,4 +52,29 @@ class SettingsStoreTest {
         assertTrue(loaded.alwaysOnTop());
         assertTrue(loaded.doNotDisturb());
     }
+
+    @Test
+    void roundTripsFollowPointerAndDefaultsItOffForOlderOrInvalidFiles() throws Exception {
+        Path file = tempDirectory.resolve("settings.properties");
+        SettingsStore store = new SettingsStore(file);
+        AppSettings expected = new AppSettings("orange_cat", false, true, true);
+
+        store.save(expected);
+
+        assertEquals(expected, store.load(SKINS));
+        assertTrue(store.load(SKINS).followPointer());
+
+        Files.writeString(file, """
+                skin=orange_cat
+                alwaysOnTop=false
+                doNotDisturb=true
+                """);
+        assertFalse(store.load(SKINS).followPointer(), "older settings files should keep follow mode off");
+
+        Files.writeString(file, """
+                skin=orange_cat
+                followPointer=not-a-boolean
+                """);
+        assertFalse(store.load(SKINS).followPointer(), "a corrupt follow flag should fall back to off");
+    }
 }

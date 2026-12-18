@@ -66,11 +66,11 @@ public final class CatppuccinoApplication {
         }
         MoodReactions moodReactions = new MoodReactions(cat);
         // Mood rewards run before the persister so a serving's saved snapshot already includes its mood gain.
-        foodAddedEvents.subscribe(moodReactions::onFoodAdded);
+        foodAddedEvents.subscribe(_ -> moodReactions.onFoodAdded());
         PetStatePersister persister = new PetStatePersister(
                 stateStore, schedule, foodBowl, bowlWindow, mood);
-        foodAddedEvents.subscribe(persister::onFoodAdded);
-        mealFinishedEvents.subscribe(persister::onMealFinished);
+        foodAddedEvents.subscribe(_ -> persister.onFoodAdded());
+        mealFinishedEvents.subscribe(_ -> persister.onMealFinished());
         CatFeeding feeding = new CatFeeding(
                 cat, schedule, bowlWindow, mealFinishedEvents, System::currentTimeMillis);
         cat.attachFeeding(feeding);

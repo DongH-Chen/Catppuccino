@@ -140,7 +140,7 @@ public final class BowlWindow extends JWindow {
         int minY = bounds.y;
         int maxX = bounds.x + Math.max(0, bounds.width - Layout.BOWL_SIZE);
         int maxY = bounds.y + Math.max(0, bounds.height - Layout.BOWL_WINDOW_HEIGHT);
-        setLocation(Math.max(minX, Math.min(x, maxX)), Math.max(minY, Math.min(y, maxY)));
+        setLocation(Math.clamp(x, minX, maxX), Math.clamp(y, minY, maxY));
     }
 
     /** Ensures the bowl is painted above the kitten as the kitten settles behind it to eat. */

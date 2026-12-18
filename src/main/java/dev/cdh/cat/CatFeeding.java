@@ -90,7 +90,7 @@ public final class CatFeeding {
             return;
         }
 
-        if (state == State.DEFAULT || state == State.WANDER) {
+        if (state == State.DEFAULT || state == State.WANDER || state == State.FOLLOWING) {
             // A fresh approach starts a new meal. A return after a bowl move keeps its accumulated time.
             eatingElapsedMillis = 0;
             if (!mealInProgress) {
@@ -153,15 +153,7 @@ public final class CatFeeding {
      * @return the direction to walk, or {@code null} when the kitten has arrived
      */
     static Behave stepToward(Point location, Point target) {
-        int dx = target.x - location.x;
-        int dy = target.y - location.y;
-        if (Math.abs(dx) >= ARRIVAL_DISTANCE) {
-            return dx > 0 ? Behave.RIGHT : Behave.LEFT;
-        }
-        if (Math.abs(dy) >= ARRIVAL_DISTANCE) {
-            return dy > 0 ? Behave.DOWN : Behave.UP;
-        }
-        return null;
+        return Movement.stepToward(location, target, ARRIVAL_DISTANCE);
     }
 
     private void finishMeal() {

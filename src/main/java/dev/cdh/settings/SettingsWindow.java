@@ -32,6 +32,7 @@ public final class SettingsWindow {
     private JComboBox<SkinChoice> skinCombo;
     private JCheckBox alwaysOnTopCheck;
     private JCheckBox doNotDisturbCheck;
+    private JCheckBox followPointerCheck;
     private boolean syncing;
 
     public SettingsWindow(SettingsManager settingsManager, List<String> availableSkins) {
@@ -63,6 +64,7 @@ public final class SettingsWindow {
         }
         alwaysOnTopCheck = new JCheckBox("Always on top");
         doNotDisturbCheck = new JCheckBox("Do not disturb");
+        followPointerCheck = new JCheckBox("Follow pointer");
 
         JPanel content = new JPanel(new GridBagLayout());
         content.setBorder(new EmptyBorder(16, 18, 14, 18));
@@ -99,14 +101,17 @@ public final class SettingsWindow {
         content.add(alwaysOnTopCheck, constraints);
         constraints.gridy = 3;
         content.add(doNotDisturbCheck, constraints);
+        constraints.gridy = 4;
+        content.add(followPointerCheck, constraints);
 
         JLabel hint = new JLabel(
-                "<html>Do not disturb keeps the kitten asleep and pauses feeding and interactions.</html>");
+                "<html>Do not disturb keeps the kitten asleep and pauses feeding and interactions.<br>"
+                        + "Follow pointer makes it walk after the mouse and settle when the pointer stops.</html>");
         hint.setFont(hint.getFont().deriveFont(Font.PLAIN, hint.getFont().getSize2D() - 1f));
         hint.setForeground(hint.getForeground().darker());
         constraints = new GridBagConstraints();
         constraints.gridx = 0;
-        constraints.gridy = 4;
+        constraints.gridy = 5;
         constraints.gridwidth = 2;
         constraints.anchor = GridBagConstraints.WEST;
         constraints.insets = new Insets(2, 23, 12, 0);
@@ -118,7 +123,7 @@ public final class SettingsWindow {
         buttons.add(closeButton);
         constraints = new GridBagConstraints();
         constraints.gridx = 0;
-        constraints.gridy = 5;
+        constraints.gridy = 6;
         constraints.gridwidth = 2;
         constraints.anchor = GridBagConstraints.EAST;
         content.add(buttons, constraints);
@@ -148,6 +153,11 @@ public final class SettingsWindow {
                 settingsManager.setDoNotDisturb(doNotDisturbCheck.isSelected());
             }
         });
+        followPointerCheck.addActionListener(_ -> {
+            if (!syncing) {
+                settingsManager.setFollowPointer(followPointerCheck.isSelected());
+            }
+        });
         settingsManager.subscribe(this::syncControls);
         syncControls(settingsManager.settings());
     }
@@ -166,6 +176,7 @@ public final class SettingsWindow {
             }
             alwaysOnTopCheck.setSelected(current.alwaysOnTop());
             doNotDisturbCheck.setSelected(current.doNotDisturb());
+            followPointerCheck.setSelected(current.followPointer());
             dialog.setAlwaysOnTop(current.alwaysOnTop());
         } finally {
             syncing = false;

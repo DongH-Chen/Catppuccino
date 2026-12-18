@@ -80,12 +80,12 @@ public final class PetStateStore {
             return fresh;
         }
 
-        long lastMealAt = readLong(properties, KEY_LAST_MEAL_AT, fresh.lastMealAt());
+        long lastMealAt = readLong(properties, fresh.lastMealAt());
         if (lastMealAt < 0 || lastMealAt > now) {
             // A future timestamp (for example after a clock change) would postpone the next meal indefinitely.
             lastMealAt = now;
         }
-        int portions = readInt(properties, KEY_FOOD_PORTIONS, 0, FoodBowl.MAX_PORTIONS, fresh.foodPortions());
+        int portions = readInt(properties, fresh.foodPortions());
         Integer bowlX = readNullableInt(properties, KEY_BOWL_X);
         Integer bowlY = readNullableInt(properties, KEY_BOWL_Y);
         if (bowlX == null) {
@@ -94,7 +94,7 @@ public final class PetStateStore {
         int mood = CatMood.INITIAL;
         long moodUpdatedAt = now;
         Integer savedMood = readNullableInt(properties, KEY_MOOD);
-        Long savedMoodUpdatedAt = readNullableLong(properties, KEY_MOOD_UPDATED_AT);
+        Long savedMoodUpdatedAt = readNullableLong(properties);
         if (savedMood != null && savedMood >= CatMood.MIN && savedMood <= CatMood.MAX
                 && savedMoodUpdatedAt != null && savedMoodUpdatedAt >= 0) {
             mood = savedMood;
@@ -135,18 +135,18 @@ public final class PetStateStore {
         }
     }
 
-    private static int readInt(Properties properties, String key, int min, int max, int fallback) {
+    private static int readInt(Properties properties, int fallback) {
         try {
-            int parsed = Integer.parseInt(properties.getProperty(key, "").trim());
-            return parsed >= min && parsed <= max ? parsed : fallback;
+            int parsed = Integer.parseInt(properties.getProperty(PetStateStore.KEY_FOOD_PORTIONS, "").trim());
+            return parsed >= 0 && parsed <= FoodBowl.MAX_PORTIONS ? parsed : fallback;
         } catch (NumberFormatException e) {
             return fallback;
         }
     }
 
-    private static long readLong(Properties properties, String key, long fallback) {
+    private static long readLong(Properties properties, long fallback) {
         try {
-            return Long.parseLong(properties.getProperty(key, "").trim());
+            return Long.parseLong(properties.getProperty(PetStateStore.KEY_LAST_MEAL_AT, "").trim());
         } catch (NumberFormatException e) {
             return fallback;
         }
@@ -160,9 +160,9 @@ public final class PetStateStore {
         }
     }
 
-    private static Long readNullableLong(Properties properties, String key) {
+    private static Long readNullableLong(Properties properties) {
         try {
-            return Long.valueOf(properties.getProperty(key, "").trim());
+            return Long.valueOf(properties.getProperty(PetStateStore.KEY_MOOD_UPDATED_AT, "").trim());
         } catch (NumberFormatException e) {
             return null;
         }

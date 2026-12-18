@@ -56,9 +56,7 @@ class BowlWindowTest {
             firstNotification.complete(event);
         });
 
-        SwingUtilities.invokeAndWait(() -> {
-            windowRef.set(new BowlWindow(bowl, loader, foodAddedEvents));
-        });
+        SwingUtilities.invokeAndWait(() -> windowRef.set(new BowlWindow(bowl, loader, foodAddedEvents)));
         BowlWindow window = windowRef.get();
         try {
             Component panel = findPanel(window.getContentPane() != null

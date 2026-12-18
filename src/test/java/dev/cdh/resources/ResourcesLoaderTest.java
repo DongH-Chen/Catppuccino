@@ -9,13 +9,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class ResourcesLoaderTest {
     private static final Set<String> EXPECTED_CAT_TYPES =
@@ -125,8 +119,7 @@ class ResourcesLoaderTest {
             assertEquals(BufferedImage.TYPE_INT_ARGB, frame.getType());
             assertTrue(containsOpaquePixel(frame));
         }
-        assertTrue(!Arrays.equals(pixels(frames.get(0)), pixels(frames.get(1))),
-                "empty and filled bowl frames should differ");
+        assertFalse(Arrays.equals(pixels(frames.get(0)), pixels(frames.get(1))), "empty and filled bowl frames should differ");
     }
 
     @Test

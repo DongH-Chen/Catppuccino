@@ -9,12 +9,15 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 public final class Cat {
     private final CatWindow window;
     private final ResourcesLoader resourceLoader;
     private final EventRegistry<Cat> events;
     private final CatMood mood;
+    private final CatFollower follower;
 
     private Behave currentAction = Behave.SLEEP;
     private List<BufferedImage> currentFrames;
@@ -27,6 +30,7 @@ public final class Cat {
     private CatFeeding feeding;
     private boolean dragging;
     private boolean doNotDisturb;
+    private boolean followPointer;
 
     // Reused for every tick instead of allocating a new Point ~30 times per second.
     private final Point scratchLocation = new Point();
@@ -47,9 +51,19 @@ public final class Cat {
 
     /** Creates a cat with a supplied mood, for example one restored from persisted state. */
     public Cat(ResourcesLoader resourcesLoader, EventRegistry<Cat> events, CatMood mood) {
+        this(resourcesLoader, events, mood, CatFollower::currentPointerLocation, System::currentTimeMillis);
+    }
+
+    Cat(
+            ResourcesLoader resourcesLoader,
+            EventRegistry<Cat> events,
+            CatMood mood,
+            Supplier<Point> pointerLocation,
+            LongSupplier clock) {
         this.resourceLoader = resourcesLoader;
         this.events = Objects.requireNonNull(events, "events");
         this.mood = Objects.requireNonNull(mood, "mood");
+        this.follower = new CatFollower(this, pointerLocation, clock);
         this.window = new CatWindow(this);
         loadFramesForAction(currentAction);
         loadBubbleFrames(bubbleState);
@@ -69,6 +83,7 @@ public final class Cat {
         if (feeding != null) {
             feeding.beforeTick();
         }
+        follower.beforeTick();
         events.fire(CatEventType.TICK, this);
         performMovement();
         updateAnimation();
@@ -234,6 +249,22 @@ public final class Cat {
         return doNotDisturb;
     }
 
+    /**
+     * Enables or disables pointer-following. When enabled, the cat walks toward the pointer and settles once the
+     * pointer stops. Feeding, dragging and do-not-disturb mode temporarily take precedence over following.
+     */
+    public void setFollowPointer(boolean enabled) {
+        if (followPointer == enabled) {
+            return;
+        }
+        followPointer = enabled;
+        follower.setEnabled(enabled);
+    }
+
+    public boolean isFollowPointer() {
+        return followPointer;
+    }
+
     void startWandering(Point target) {
         state = State.WANDER;
         wanderTarget.setLocation(target);
@@ -249,6 +280,24 @@ public final class Cat {
             changeAction(Behave.SITTING);
             animationState.resetFrame();
         }
+    }
+
+    void startFollowing() {
+        state = State.FOLLOWING;
+    }
+
+    void stopFollowing() {
+        if (state == State.FOLLOWING) {
+            state = State.DEFAULT;
+            changeAction(Behave.SITTING);
+            animationState.resetFrame();
+        }
+    }
+
+    void settleFollowingAtPointer() {
+        state = State.DEFAULT;
+        changeAction(Behave.LAYING);
+        animationState.resetFrame();
     }
 
     void startEating() {
