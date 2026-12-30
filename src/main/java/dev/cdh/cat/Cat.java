@@ -5,6 +5,7 @@ import dev.cdh.constants.BubbleState;
 import dev.cdh.constants.Direction;
 import dev.cdh.constants.State;
 import dev.cdh.resources.ResourcesLoader;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -49,7 +50,9 @@ public final class Cat {
         this(resourcesLoader, events, new CatMood());
     }
 
-    /** Creates a cat with a supplied mood, for example one restored from persisted state. */
+    /**
+     * Creates a cat with a supplied mood, for example one restored from persisted state.
+     */
     public Cat(ResourcesLoader resourcesLoader, EventRegistry<Cat> events, CatMood mood) {
         this(resourcesLoader, events, mood, CatFollower::currentPointerLocation, System::currentTimeMillis);
     }
@@ -107,15 +110,16 @@ public final class Cat {
         if (doNotDisturb) {
             return;
         }
-        if (type == CatEventType.DRAG_START) {
-            dragging = true;
-        } else if (type == CatEventType.DRAG_END) {
-            dragging = false;
+        switch (type) {
+            case CatEventType.DRAG_START -> dragging = true;
+            case CatEventType.DRAG_END -> dragging = false;
         }
         events.fire(type, this);
     }
 
-    /** Connects the optional feeding behaviour to this cat. */
+    /**
+     * Connects the optional feeding behaviour to this cat.
+     */
     public void attachFeeding(CatFeeding feeding) {
         if (this.feeding != null) {
             throw new IllegalStateException("Feeding behaviour is already attached");
@@ -140,7 +144,9 @@ public final class Cat {
         currentFrames = resourceLoader.loadFrames(behave);
     }
 
-    /** Reloads the current animation after the skin used by the resource loader has changed. */
+    /**
+     * Reloads the current animation after the skin used by the resource loader has changed.
+     */
     public void refreshSkin() {
         loadFramesForAction(currentAction);
         needsRepaint = true;

@@ -1,10 +1,8 @@
 package dev.cdh.resources;
 
-import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Objects;
 import javax.imageio.ImageIO;
 
 /**
@@ -15,15 +13,6 @@ public final class ApplicationIcon {
     private static final String RESOURCE = "Catppuccino.png";
 
     private ApplicationIcon() {
-    }
-
-    /** Applies the application icon to a Swing window, leaving its current icon untouched if the resource is missing. */
-    public static void applyTo(Window window) {
-        Objects.requireNonNull(window, "window");
-        BufferedImage icon = load();
-        if (icon != null) {
-            window.setIconImage(icon);
-        }
     }
 
     static BufferedImage load() {

@@ -1,6 +1,7 @@
 package dev.cdh.settings;
 
 import dev.cdh.resources.ResourcesLoader;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -99,13 +100,10 @@ public final class SettingsStore {
     }
 
     private static boolean readBoolean(Properties properties, String key, boolean fallback) {
-        String value = properties.getProperty(key, "").trim();
-        if (value.equalsIgnoreCase("true")) {
-            return true;
-        }
-        if (value.equalsIgnoreCase("false")) {
-            return false;
-        }
-        return fallback;
+        return switch (properties.getProperty(key, "").trim()) {
+            case String value when value.equalsIgnoreCase("true") -> true;
+            case String value when value.equalsIgnoreCase("false") -> false;
+            default -> fallback;
+        };
     }
 }
