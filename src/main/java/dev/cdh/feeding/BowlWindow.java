@@ -34,7 +34,8 @@ public final class BowlWindow extends JWindow {
     public static final int EATING_OFFSET_Y = 56;
 
     private final FoodBowl bowl;
-    private final List<BufferedImage> frames;
+    private final ResourcesLoader resourcesLoader;
+    private List<BufferedImage> frames;
     private final AsyncEvent<FoodAddedEvent> foodAddedEvents;
     private final BowlPanel panel = new BowlPanel();
 
@@ -43,7 +44,8 @@ public final class BowlWindow extends JWindow {
             ResourcesLoader resourcesLoader,
             AsyncEvent<FoodAddedEvent> foodAddedEvents) {
         this.bowl = Objects.requireNonNull(bowl, "bowl");
-        this.frames = Objects.requireNonNull(resourcesLoader, "resourcesLoader").loadBowlFrames();
+        this.resourcesLoader = Objects.requireNonNull(resourcesLoader, "resourcesLoader");
+        this.frames = this.resourcesLoader.loadBowlFrames();
         this.foodAddedEvents = Objects.requireNonNull(foodAddedEvents, "foodAddedEvents");
         setupWindow();
         add(panel);
@@ -155,6 +157,12 @@ public final class BowlWindow extends JWindow {
     }
 
     public void refresh() {
+        panel.repaint();
+    }
+
+    /** Reloads the selected bowl sheet and repaints the bowl without closing or moving its window. */
+    public void refreshSkin() {
+        frames = resourcesLoader.loadBowlFrames();
         panel.repaint();
     }
 

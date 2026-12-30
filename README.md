@@ -26,11 +26,11 @@ company during your work or study time, bringing a touch of relaxation and delig
 - **Low Resource Usage**: Built with Java **Swing**, it uses minimal system resources.
 - **Cross-Platform**: Supports Windows, macOS and Linux.
 - **Chooseable Skins**: calico cat, grey tabby cat, orange cat and white cat can be picked from the tray menu or the
-  Settings window. The saved selection is restored on the next launch; the `Random` option keeps the original
-  random-skin behaviour.
+  Settings window. The food bowl can also use the Lavender, Mint, Pumpkin or Sakura skin. Saved selections are
+  restored on the next launch; the `Random` option keeps the original random-skin behaviour.
 - **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu
-  for **Cat skin**, **Always on top**, **Do not disturb**, **Follow pointer** and **Exit**. Every change is saved
-  immediately.
+  for **Cat skin**, **Bowl skin**, **Always on top**, **Do not disturb**, **Follow pointer** and **Exit**. Every
+  change is saved immediately.
 - **Do Not Disturb**: Enabling this mode puts the kitten to sleep straight away and keeps it asleep: feeding, roaming,
   following, animation transitions and pointer reactions are suspended, and petting or feeding cannot raise its mood.
   Disable it to return to normal behaviour. Mood still ages while resting.
@@ -60,7 +60,7 @@ concerns stay out of the entry point.
 
 - `src/main/resources/sprites/cats/*.png`: one sprite sheet per cat, holding all of that cat's animation frames. Cat types are discovered from the PNG file names in this directory.
 - `src/main/resources/sprites/common.png`: frames shared by every cat (`zzz`, `heart`, `messy`), stored only once.
-- `src/main/resources/sprites/bowl.png`: the two-frame 32×32 food-bowl sheet (empty and filled), scaled up with nearest-neighbour interpolation in game.
+- `src/main/resources/sprites/bowls/*.png`: one two-frame 32×32 food-bowl sheet per bowl skin (empty and filled), scaled up with nearest-neighbour interpolation in game. Bowl types are discovered from the PNG file names in this directory.
 - `src/main/resources/sprites.properties`: the sheet layout read by `ResourcesLoader`; frame counts come from `Behave` and `BubbleState`.
 
 The original sheets were packed from the previous per-frame images by `tools/build_sprite_sheets.py`; the new
@@ -109,19 +109,20 @@ desktop pet. Pass the same options as JVM arguments if you launch the jar or a j
 - **Ignore It**: Don't worry, it will entertain itself happily without getting in your way.
 
 - **Settings & Tray Menu**: Double-click the tray icon to open the Settings window, or right-click it to use the menu.
-  The Settings window and tray menu both provide skin selection, **Always on top**, **Do not disturb** and
-  **Follow pointer**, and toggling either one updates the other. **Always on top** applies to both the cat and the
-  bowl windows. **Do not disturb** makes the kitten sleep immediately and ignores clicks, drags, wandering, feeding
-  and following until the mode is turned off. **Follow pointer** makes the kitten walk toward the mouse pointer; when
-  the pointer rests in one place for a moment, the kitten lies down there and curls up or falls asleep. Move the
-  pointer again to wake it and continue following. The tray menu also has **Exit**.
+  The Settings window and tray menu both provide **Cat skin** and **Bowl skin** selection, **Always on top**,
+  **Do not disturb** and **Follow pointer**, and toggling either one updates the other. A bowl change repaints the
+  existing bowl immediately; **Random** picks another available bowl. **Always on top** applies to both the cat and
+  the bowl windows. **Do not disturb** makes the kitten sleep immediately and ignores clicks, drags, wandering,
+  feeding and following until the mode is turned off. **Follow pointer** makes the kitten walk toward the mouse
+  pointer; when the pointer rests in one place for a moment, the kitten lies down there and curls up or falls asleep.
+  Move the pointer again to wake it and continue following. The tray menu also has **Exit**.
 
 The last meal time, leftover food, bowl position, current mood and its two-minute decay anchor are saved in
 `~/.catppuccino/state.properties`, so time spent closed counts towards both the 15-minute feeding interval and mood
 decay. State files from older versions are accepted: their satiety fields are ignored, a fresh 15-minute interval
 starts, and a missing or corrupt mood pair defaults to 50 with a fresh decay interval. Delete that file to start again
-with a fresh schedule, an empty bowl and 50 mood. The selected skin, always-on-top, do-not-disturb and follow-pointer
-preferences are saved separately in `~/.catppuccino/settings.properties`.
+with a fresh schedule, an empty bowl and 50 mood. The selected cat and bowl skins, always-on-top, do-not-disturb and
+follow-pointer preferences are saved separately in `~/.catppuccino/settings.properties`.
 
 Food-added and meal-finished notifications are published asynchronously through `AsyncEvent` on Swing's single
 event-dispatch thread and persisted by `PetStatePersister`; no worker threads or executors are created for these events.

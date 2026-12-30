@@ -1,5 +1,6 @@
 package dev.cdh.settings;
 
+import dev.cdh.resources.BowlSkins;
 import dev.cdh.resources.CatSkins;
 import java.awt.CheckboxMenuItem;
 import java.awt.Dimension;
@@ -29,17 +30,30 @@ public final class SystemTrayManager {
 
     private final SettingsManager settingsManager;
     private final List<String> availableSkins;
+    private final List<String> availableBowls;
     private final Runnable openSettings;
     private final Map<String, CheckboxMenuItem> skinItems = new LinkedHashMap<>();
+    private final Map<String, CheckboxMenuItem> bowlSkinItems = new LinkedHashMap<>();
     private CheckboxMenuItem randomSkinItem;
+    private CheckboxMenuItem randomBowlSkinItem;
     private CheckboxMenuItem alwaysOnTopItem;
     private CheckboxMenuItem doNotDisturbItem;
     private CheckboxMenuItem followPointerItem;
     private boolean syncing;
 
     public SystemTrayManager(SettingsManager settingsManager, List<String> availableSkins, Runnable openSettings) {
+        this(settingsManager, availableSkins,
+                Objects.requireNonNull(settingsManager, "settingsManager").availableBowls(), openSettings);
+    }
+
+    public SystemTrayManager(
+            SettingsManager settingsManager,
+            List<String> availableSkins,
+            List<String> availableBowls,
+            Runnable openSettings) {
         this.settingsManager = Objects.requireNonNull(settingsManager, "settingsManager");
         this.availableSkins = List.copyOf(Objects.requireNonNull(availableSkins, "availableSkins"));
+        this.availableBowls = List.copyOf(Objects.requireNonNull(availableBowls, "availableBowls"));
         this.openSettings = Objects.requireNonNull(openSettings, "openSettings");
     }
 
@@ -88,6 +102,28 @@ public final class SystemTrayManager {
         }
         menu.add(skinMenu);
 
+        Menu bowlSkinMenu = new Menu("Bowl skin");
+        randomBowlSkinItem = new CheckboxMenuItem("Random");
+        randomBowlSkinItem.addItemListener(_ -> {
+            if (!syncing) {
+                settingsManager.setBowlSkin(AppSettings.RANDOM_BOWL_SKIN);
+                syncControls(settingsManager.settings());
+            }
+        });
+        bowlSkinMenu.add(randomBowlSkinItem);
+        for (String bowlSkin : availableBowls) {
+            CheckboxMenuItem bowlSkinItem = new CheckboxMenuItem(BowlSkins.displayName(bowlSkin));
+            bowlSkinItem.addItemListener(_ -> {
+                if (!syncing) {
+                    settingsManager.setBowlSkin(bowlSkin);
+                    syncControls(settingsManager.settings());
+                }
+            });
+            bowlSkinItems.put(bowlSkin, bowlSkinItem);
+            bowlSkinMenu.add(bowlSkinItem);
+        }
+        menu.add(bowlSkinMenu);
+
         alwaysOnTopItem = new CheckboxMenuItem("Always on top");
         alwaysOnTopItem.addItemListener(_ -> {
             if (!syncing) {
@@ -128,6 +164,10 @@ public final class SystemTrayManager {
             randomSkinItem.setState(current.skin().equals(AppSettings.RANDOM_SKIN));
             for (Map.Entry<String, CheckboxMenuItem> entry : skinItems.entrySet()) {
                 entry.getValue().setState(entry.getKey().equals(current.skin()));
+            }
+            randomBowlSkinItem.setState(current.bowlSkin().equals(AppSettings.RANDOM_BOWL_SKIN));
+            for (Map.Entry<String, CheckboxMenuItem> entry : bowlSkinItems.entrySet()) {
+                entry.getValue().setState(entry.getKey().equals(current.bowlSkin()));
             }
             alwaysOnTopItem.setState(current.alwaysOnTop());
             doNotDisturbItem.setState(current.doNotDisturb());

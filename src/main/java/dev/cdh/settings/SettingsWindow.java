@@ -1,5 +1,6 @@
 package dev.cdh.settings;
 
+import dev.cdh.resources.BowlSkins;
 import dev.cdh.resources.CatSkins;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -28,16 +29,25 @@ import javax.swing.border.EmptyBorder;
 public final class SettingsWindow {
     private final SettingsManager settingsManager;
     private final List<String> availableSkins;
+    private final List<String> availableBowls;
     private JDialog dialog;
-    private JComboBox<SkinChoice> skinCombo;
+    private JComboBox<Choice> skinCombo;
+    private JComboBox<Choice> bowlCombo;
     private JCheckBox alwaysOnTopCheck;
     private JCheckBox doNotDisturbCheck;
     private JCheckBox followPointerCheck;
     private boolean syncing;
 
     public SettingsWindow(SettingsManager settingsManager, List<String> availableSkins) {
+        this(settingsManager, availableSkins,
+                Objects.requireNonNull(settingsManager, "settingsManager").availableBowls());
+    }
+
+    public SettingsWindow(
+            SettingsManager settingsManager, List<String> availableSkins, List<String> availableBowls) {
         this.settingsManager = Objects.requireNonNull(settingsManager, "settingsManager");
         this.availableSkins = List.copyOf(Objects.requireNonNull(availableSkins, "availableSkins"));
+        this.availableBowls = List.copyOf(Objects.requireNonNull(availableBowls, "availableBowls"));
     }
 
     /** Opens the dialog, creating it on first use, and brings it to the front. Must be called on the Swing event thread. */
@@ -58,10 +68,17 @@ public final class SettingsWindow {
         dialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
 
         skinCombo = new JComboBox<>();
-        skinCombo.addItem(new SkinChoice(AppSettings.RANDOM_SKIN, "Random"));
+        skinCombo.addItem(new Choice(AppSettings.RANDOM_SKIN, "Random"));
         for (String skin : availableSkins) {
-            skinCombo.addItem(new SkinChoice(skin, CatSkins.displayName(skin)));
+            skinCombo.addItem(new Choice(skin, CatSkins.displayName(skin)));
         }
+        skinCombo.getAccessibleContext().setAccessibleName("Cat skin");
+        bowlCombo = new JComboBox<>();
+        bowlCombo.addItem(new Choice(AppSettings.RANDOM_BOWL_SKIN, "Random"));
+        for (String bowlSkin : availableBowls) {
+            bowlCombo.addItem(new Choice(bowlSkin, BowlSkins.displayName(bowlSkin)));
+        }
+        bowlCombo.getAccessibleContext().setAccessibleName("Bowl skin");
         alwaysOnTopCheck = new JCheckBox("Always on top");
         doNotDisturbCheck = new JCheckBox("Do not disturb");
         followPointerCheck = new JCheckBox("Follow pointer");
@@ -95,13 +112,24 @@ public final class SettingsWindow {
         constraints = new GridBagConstraints();
         constraints.gridx = 0;
         constraints.gridy = 2;
+        constraints.anchor = GridBagConstraints.WEST;
+        constraints.insets = new Insets(0, 0, 10, 8);
+        content.add(new JLabel("Bowl skin:"), constraints);
+        constraints.gridx = 1;
+        constraints.weightx = 1;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        content.add(bowlCombo, constraints);
+
+        constraints = new GridBagConstraints();
+        constraints.gridx = 0;
+        constraints.gridy = 3;
         constraints.gridwidth = 2;
         constraints.anchor = GridBagConstraints.WEST;
         constraints.insets = new Insets(0, 0, 4, 0);
         content.add(alwaysOnTopCheck, constraints);
-        constraints.gridy = 3;
-        content.add(doNotDisturbCheck, constraints);
         constraints.gridy = 4;
+        content.add(doNotDisturbCheck, constraints);
+        constraints.gridy = 5;
         content.add(followPointerCheck, constraints);
 
         JLabel hint = new JLabel(
@@ -111,7 +139,7 @@ public final class SettingsWindow {
         hint.setForeground(hint.getForeground().darker());
         constraints = new GridBagConstraints();
         constraints.gridx = 0;
-        constraints.gridy = 5;
+        constraints.gridy = 6;
         constraints.gridwidth = 2;
         constraints.anchor = GridBagConstraints.WEST;
         constraints.insets = new Insets(2, 23, 12, 0);
@@ -123,7 +151,7 @@ public final class SettingsWindow {
         buttons.add(closeButton);
         constraints = new GridBagConstraints();
         constraints.gridx = 0;
-        constraints.gridy = 6;
+        constraints.gridy = 7;
         constraints.gridwidth = 2;
         constraints.anchor = GridBagConstraints.EAST;
         content.add(buttons, constraints);
@@ -139,8 +167,13 @@ public final class SettingsWindow {
                 JComponent.WHEN_IN_FOCUSED_WINDOW);
 
         skinCombo.addActionListener(_ -> {
-            if (!syncing && skinCombo.getSelectedItem() instanceof SkinChoice choice) {
+            if (!syncing && skinCombo.getSelectedItem() instanceof Choice choice) {
                 settingsManager.setSkin(choice.id());
+            }
+        });
+        bowlCombo.addActionListener(_ -> {
+            if (!syncing && bowlCombo.getSelectedItem() instanceof Choice choice) {
+                settingsManager.setBowlSkin(choice.id());
             }
         });
         alwaysOnTopCheck.addActionListener(_ -> {
@@ -174,6 +207,12 @@ public final class SettingsWindow {
                     break;
                 }
             }
+            for (int i = 0; i < bowlCombo.getItemCount(); i++) {
+                if (bowlCombo.getItemAt(i).id().equals(current.bowlSkin())) {
+                    bowlCombo.setSelectedIndex(i);
+                    break;
+                }
+            }
             alwaysOnTopCheck.setSelected(current.alwaysOnTop());
             doNotDisturbCheck.setSelected(current.doNotDisturb());
             followPointerCheck.setSelected(current.followPointer());
@@ -183,7 +222,7 @@ public final class SettingsWindow {
         }
     }
 
-    private record SkinChoice(String id, String label) {
+    private record Choice(String id, String label) {
         @Override
         public String toString() {
             return label;

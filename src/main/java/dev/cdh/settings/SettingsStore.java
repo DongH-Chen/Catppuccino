@@ -1,5 +1,6 @@
 package dev.cdh.settings;
 
+import dev.cdh.resources.ResourcesLoader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -17,6 +18,7 @@ public final class SettingsStore {
     private static final String KEY_ALWAYS_ON_TOP = "alwaysOnTop";
     private static final String KEY_DO_NOT_DISTURB = "doNotDisturb";
     private static final String KEY_FOLLOW_POINTER = "followPointer";
+    private static final String KEY_BOWL_SKIN = "bowlSkin";
 
     private final Path file;
 
@@ -33,6 +35,16 @@ public final class SettingsStore {
      * longer present in the resources falls back to the random choice.
      */
     public synchronized AppSettings load(Collection<String> availableSkins) {
+        return load(availableSkins, ResourcesLoader.availableBowlTypes());
+    }
+
+    /**
+     * Loads saved preferences and validates the bowl skin against the supplied choices. Older settings files without
+     * a bowl skin, or files naming a bowl that is no longer available, use the random bowl choice.
+     */
+    public synchronized AppSettings load(Collection<String> availableSkins, Collection<String> availableBowls) {
+        Objects.requireNonNull(availableSkins, "availableSkins");
+        Objects.requireNonNull(availableBowls, "availableBowls");
         AppSettings defaults = AppSettings.DEFAULTS;
         if (!Files.isRegularFile(file)) {
             return defaults;
@@ -51,7 +63,11 @@ public final class SettingsStore {
         boolean alwaysOnTop = readBoolean(properties, KEY_ALWAYS_ON_TOP, defaults.alwaysOnTop());
         boolean doNotDisturb = readBoolean(properties, KEY_DO_NOT_DISTURB, defaults.doNotDisturb());
         boolean followPointer = readBoolean(properties, KEY_FOLLOW_POINTER, defaults.followPointer());
-        return new AppSettings(skin, alwaysOnTop, doNotDisturb, followPointer);
+        String bowlSkin = properties.getProperty(KEY_BOWL_SKIN, defaults.bowlSkin()).trim();
+        if (!bowlSkin.equals(AppSettings.RANDOM_BOWL_SKIN) && !availableBowls.contains(bowlSkin)) {
+            bowlSkin = defaults.bowlSkin();
+        }
+        return new AppSettings(skin, alwaysOnTop, doNotDisturb, followPointer, bowlSkin);
     }
 
     /**
@@ -69,6 +85,7 @@ public final class SettingsStore {
         properties.setProperty(KEY_ALWAYS_ON_TOP, Boolean.toString(settings.alwaysOnTop()));
         properties.setProperty(KEY_DO_NOT_DISTURB, Boolean.toString(settings.doNotDisturb()));
         properties.setProperty(KEY_FOLLOW_POINTER, Boolean.toString(settings.followPointer()));
+        properties.setProperty(KEY_BOWL_SKIN, settings.bowlSkin());
 
         Path temp = file.resolveSibling(file.getFileName() + ".tmp");
         try (var output = Files.newOutputStream(temp)) {

@@ -28,9 +28,10 @@ import javax.imageio.ImageIO;
  *
  * <p>Each cat owns one sheet containing all of its animation frames. The available cats are discovered from the PNG
  * files in the cat sheet directory, so adding or removing a skin does not require changing this class. Frames shared by
- * every cat ({@code zzz}, {@code heart}) live in a separate common sheet. The food bowl has its own two-frame sheet
- * (empty and full). The sheet grids are described by {@code sprites.properties}; row indices come from that manifest
- * and frame counts come from {@link Behave} and {@link BubbleState}.
+ * every cat ({@code zzz}, {@code heart}) live in a separate common sheet. Like cats, food bowls are discovered from a
+ * directory of two-frame sheets (empty and full), so adding or removing a bowl skin needs no code changes. The sheet
+ * grids are described by {@code sprites.properties}; row indices come from that manifest and frame counts come from
+ * {@link Behave} and {@link BubbleState}.
  *
  * <p>Frame sets are kept in a small, access-ordered LRU cache instead of a static unbounded map. Only the animations
  * that are actually in use stay resident; anything older becomes eligible for garbage collection. The animation that
@@ -50,6 +51,7 @@ public final class ResourcesLoader {
     private static final int MAX_CACHED_FRAME_SETS = 6;
 
     private String selectedCatType;
+    private String selectedBowlType;
     private final Properties layout;
     private final Map<String, List<BufferedImage>> frameCache =
             new LinkedHashMap<>(MAX_CACHED_FRAME_SETS + 1, 0.75f, true);
@@ -57,17 +59,24 @@ public final class ResourcesLoader {
     private SpriteSheet commonSheet;
 
     public ResourcesLoader() {
-        this(loadManifest(), null);
+        this(loadManifest(), null, null);
     }
 
     /**
-     * Selects a specific skin instead of relying on the random choice.
+     * Selects a specific cat skin instead of relying on the random choice. The bowl skin is chosen randomly.
      */
     public ResourcesLoader(String selectedCatType) {
-        this(loadManifest(), selectedCatType);
+        this(loadManifest(), selectedCatType, null);
     }
 
-    private ResourcesLoader(Properties layout, String selectedCatType) {
+    /**
+     * Selects specific cat and bowl skins. A {@code null} choice picks a random available skin for that item.
+     */
+    public ResourcesLoader(String selectedCatType, String selectedBowlType) {
+        this(loadManifest(), selectedCatType, selectedBowlType);
+    }
+
+    private ResourcesLoader(Properties layout, String selectedCatType, String selectedBowlType) {
         this.layout = layout;
         List<String> availableCatTypes = discoverCatTypes(layout);
         if (selectedCatType == null) {
@@ -76,6 +85,14 @@ public final class ResourcesLoader {
             throw new IllegalArgumentException("Unknown cat type: " + selectedCatType);
         }
         this.selectedCatType = selectedCatType;
+
+        List<String> availableBowlTypes = discoverBowlTypes(layout);
+        if (selectedBowlType == null) {
+            selectedBowlType = availableBowlTypes.get(RAN.nextInt(availableBowlTypes.size()));
+        } else if (!availableBowlTypes.contains(selectedBowlType)) {
+            throw new IllegalArgumentException("Unknown bowl type: " + selectedBowlType);
+        }
+        this.selectedBowlType = selectedBowlType;
     }
 
     /**
@@ -85,9 +102,21 @@ public final class ResourcesLoader {
         return discoverCatTypes(loadManifest());
     }
 
+    /**
+     * Returns the bowl types found in the bowl sheet directory. Each PNG file name (without extension) is a bowl type.
+     */
+    public static List<String> availableBowlTypes() {
+        return discoverBowlTypes(loadManifest());
+    }
+
     /** The cat sheet currently used by this loader. */
     public String selectedCatType() {
         return selectedCatType;
+    }
+
+    /** The bowl sheet currently used by this loader. */
+    public String selectedBowlType() {
+        return selectedBowlType;
     }
 
     /**
@@ -105,6 +134,21 @@ public final class ResourcesLoader {
         selectedCatType = catType;
         catSheet = null;
         frameCache.keySet().removeIf(key -> key.startsWith("cat:"));
+    }
+
+    /**
+     * Switches to another bowl sheet and discards cached frame sets cut from the previous bowl.
+     */
+    public void selectBowlType(String bowlType) {
+        Objects.requireNonNull(bowlType, "bowlType");
+        if (selectedBowlType.equals(bowlType)) {
+            return;
+        }
+        if (!discoverBowlTypes(layout).contains(bowlType)) {
+            throw new IllegalArgumentException("Unknown bowl type: " + bowlType);
+        }
+        selectedBowlType = bowlType;
+        frameCache.keySet().removeIf(key -> key.startsWith("bowl:"));
     }
 
     public List<BufferedImage> loadFrames(Behave behave) {
@@ -125,8 +169,9 @@ public final class ResourcesLoader {
      * Loads the two bowl frames (0 = empty, 1 = filled) and scales them to their on-screen size.
      */
     public List<BufferedImage> loadBowlFrames() {
-        return cached("bowl", () -> {
-            SpriteSheet sheet = loadSheet(stringValue("bowl.sheet"), "bowl");
+        String bowlType = selectedBowlType;
+        return cached("bowl:" + bowlType, () -> {
+            SpriteSheet sheet = loadSheet(joinPath(stringValue("bowl.dir"), bowlType + PNG_SUFFIX), "bowl");
             List<BufferedImage> frames = new ArrayList<>(sheet.columns());
             for (int column = 0; column < sheet.columns(); column++) {
                 frames.add(prepareImage(sheet.frame(0, column), Layout.BOWL_SIZE));
@@ -207,7 +252,15 @@ public final class ResourcesLoader {
     }
 
     private static List<String> discoverCatTypes(Properties layout) {
-        String directory = stringValue(layout, "cat.dir").replace('\\', '/');
+        return discoverSpriteTypes(layout, "cat.dir", "cat sprite sheets");
+    }
+
+    private static List<String> discoverBowlTypes(Properties layout) {
+        return discoverSpriteTypes(layout, "bowl.dir", "bowl sprite sheets");
+    }
+
+    private static List<String> discoverSpriteTypes(Properties layout, String directoryKey, String description) {
+        String directory = stringValue(layout, directoryKey).replace('\\', '/');
         while (directory.startsWith("/")) {
             directory = directory.substring(1);
         }
@@ -215,33 +268,33 @@ public final class ResourcesLoader {
             directory = directory.substring(0, directory.length() - 1);
         }
         if (directory.isEmpty()) {
-            throw new IllegalStateException("Invalid cat.dir in " + MANIFEST);
+            throw new IllegalStateException("Invalid " + directoryKey + " in " + MANIFEST);
         }
 
         String prefix = directory + "/";
-        Set<String> catTypes = new TreeSet<>();
+        Set<String> spriteTypes = new TreeSet<>();
         try {
             Enumeration<URL> manifests = ResourcesLoader.class.getClassLoader().getResources(MANIFEST);
             while (manifests.hasMoreElements()) {
                 URL manifestUrl = manifests.nextElement();
                 switch (manifestUrl.getProtocol()) {
                     case "file", "jrt" -> scanDirectory(
-                            Paths.get(manifestUrl.toURI()).getParent().resolve(directory), catTypes);
-                    case "jar" -> scanJar(manifestUrl, prefix, catTypes);
+                            Paths.get(manifestUrl.toURI()).getParent().resolve(directory), spriteTypes);
+                    case "jar" -> scanJar(manifestUrl, prefix, spriteTypes);
                     default -> throw new IllegalStateException(
                             "Unsupported resource protocol for " + MANIFEST + ": " + manifestUrl.getProtocol());
                 }
             }
         } catch (IOException | URISyntaxException e) {
-            throw new IllegalStateException("Failed to discover cat sprite sheets in " + directory, e);
+            throw new IllegalStateException("Failed to discover " + description + " in " + directory, e);
         }
-        if (catTypes.isEmpty()) {
-            throw new IllegalStateException("No cat sprite sheets found in " + directory);
+        if (spriteTypes.isEmpty()) {
+            throw new IllegalStateException("No " + description + " found in " + directory);
         }
-        return List.copyOf(catTypes);
+        return List.copyOf(spriteTypes);
     }
 
-    private static void scanDirectory(Path directory, Set<String> catTypes) throws IOException {
+    private static void scanDirectory(Path directory, Set<String> spriteTypes) throws IOException {
         if (!Files.isDirectory(directory)) {
             return;
         }
@@ -250,11 +303,11 @@ public final class ResourcesLoader {
                     .map(path -> path.getFileName().toString())
                     .filter(name -> name.endsWith(PNG_SUFFIX))
                     .map(name -> name.substring(0, name.length() - PNG_SUFFIX.length()))
-                    .forEach(catTypes::add);
+                    .forEach(spriteTypes::add);
         }
     }
 
-    private static void scanJar(URL manifestUrl, String prefix, Set<String> catTypes) throws IOException {
+    private static void scanJar(URL manifestUrl, String prefix, Set<String> spriteTypes) throws IOException {
         JarURLConnection connection = (JarURLConnection) manifestUrl.openConnection();
         connection.setUseCaches(false);
         try (JarFile jarFile = connection.getJarFile()) {
@@ -267,7 +320,7 @@ public final class ResourcesLoader {
                 String fileName = name.substring(prefix.length(),
                         name.length() - PNG_SUFFIX.length());
                 if (fileName.indexOf('/') < 0) {
-                    catTypes.add(fileName);
+                    spriteTypes.add(fileName);
                 }
             }
         }

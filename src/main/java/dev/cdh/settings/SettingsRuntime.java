@@ -2,6 +2,7 @@ package dev.cdh.settings;
 
 import dev.cdh.cat.Cat;
 import dev.cdh.feeding.BowlWindow;
+import dev.cdh.resources.BowlSkins;
 import dev.cdh.resources.CatSkins;
 import dev.cdh.resources.ResourcesLoader;
 import java.util.Objects;
@@ -46,6 +47,13 @@ public final class SettingsRuntime {
                     : next.skin();
             resourcesLoader.selectCatType(nextSkin);
             cat.refreshSkin();
+        }
+        if (!next.bowlSkin().equals(previous.bowlSkin())) {
+            String nextBowlSkin = AppSettings.RANDOM_BOWL_SKIN.equals(next.bowlSkin())
+                    ? BowlSkins.randomOtherThan(settingsManager.availableBowls(), resourcesLoader.selectedBowlType())
+                    : next.bowlSkin();
+            resourcesLoader.selectBowlType(nextBowlSkin);
+            bowlWindow.refreshSkin();
         }
         if (next.alwaysOnTop() != previous.alwaysOnTop()) {
             cat.window().setAlwaysOnTop(next.alwaysOnTop());

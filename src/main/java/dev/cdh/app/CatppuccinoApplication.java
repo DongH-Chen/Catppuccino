@@ -40,12 +40,15 @@ public final class CatppuccinoApplication {
 
     private static void start() {
         List<String> availableSkins = ResourcesLoader.availableCatTypes();
+        List<String> availableBowls = ResourcesLoader.availableBowlTypes();
         SettingsStore settingsStore = SettingsStore.defaultStore();
-        AppSettings loadedSettings = settingsStore.load(availableSkins);
-        SettingsManager settingsManager = new SettingsManager(settingsStore, availableSkins, loadedSettings);
-        ResourcesLoader resourcesLoader = AppSettings.RANDOM_SKIN.equals(loadedSettings.skin())
-                ? new ResourcesLoader()
-                : new ResourcesLoader(loadedSettings.skin());
+        AppSettings loadedSettings = settingsStore.load(availableSkins, availableBowls);
+        SettingsManager settingsManager =
+                new SettingsManager(settingsStore, availableSkins, availableBowls, loadedSettings);
+        String selectedCat = AppSettings.RANDOM_SKIN.equals(loadedSettings.skin()) ? null : loadedSettings.skin();
+        String selectedBowl =
+                AppSettings.RANDOM_BOWL_SKIN.equals(loadedSettings.bowlSkin()) ? null : loadedSettings.bowlSkin();
+        ResourcesLoader resourcesLoader = new ResourcesLoader(selectedCat, selectedBowl);
 
         long now = System.currentTimeMillis();
         PetStateStore stateStore = PetStateStore.defaultStore();
@@ -78,8 +81,8 @@ public final class CatppuccinoApplication {
         Runtime.getRuntime().addShutdownHook(new Thread(persister::saveNow, "catppuccino-state-save"));
         persister.saveNow();
 
-        SettingsWindow settingsWindow = new SettingsWindow(settingsManager, availableSkins);
-        new SystemTrayManager(settingsManager, availableSkins, settingsWindow::open).install();
+        SettingsWindow settingsWindow = new SettingsWindow(settingsManager, availableSkins, availableBowls);
+        new SystemTrayManager(settingsManager, availableSkins, availableBowls, settingsWindow::open).install();
 
         new CatController(cat, bowlWindow, persister).start();
     }

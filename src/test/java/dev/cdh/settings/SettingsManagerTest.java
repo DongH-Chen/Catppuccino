@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsManagerTest {
     private static final List<String> SKINS = List.of("calico_cat", "orange_cat");
+    private static final List<String> BOWLS = List.of("lavender", "mint");
 
     @TempDir
     Path tempDirectory;
@@ -67,5 +68,27 @@ class SettingsManagerTest {
         assertTrue(manager.settings().followPointer());
         assertEquals(expected, store.load(SKINS));
         assertEquals(List.of(expected), notifications);
+    }
+
+    @Test
+    void bowlSkinChangesArePersistedValidatedAndDeliveredOnce() {
+        SettingsStore store = new SettingsStore(tempDirectory.resolve("settings.properties"));
+        SettingsManager manager = new SettingsManager(store, SKINS, BOWLS, AppSettings.DEFAULTS);
+        List<AppSettings> notifications = new ArrayList<>();
+        manager.subscribe(notifications::add);
+
+        manager.setBowlSkin("mint");
+        manager.setBowlSkin("mint");
+
+        AppSettings expected = new AppSettings(AppSettings.RANDOM_SKIN, true, false, false, "mint");
+        assertEquals(expected, manager.settings());
+        assertEquals(expected, store.load(SKINS, BOWLS));
+        assertEquals(List.of(expected), notifications, "selecting the same bowl twice must notify only once");
+
+        assertThrows(IllegalArgumentException.class, () -> manager.setBowlSkin("unknown_bowl"));
+        assertEquals(expected, manager.settings());
+        assertThrows(IllegalArgumentException.class,
+                () -> new SettingsManager(store, SKINS, BOWLS,
+                        new AppSettings(AppSettings.RANDOM_SKIN, true, false, false, "unknown_bowl")));
     }
 }

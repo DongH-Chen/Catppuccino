@@ -14,6 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class ResourcesLoaderTest {
     private static final Set<String> EXPECTED_CAT_TYPES =
             Set.of("calico_cat", "grey_tabby_cat", "orange_cat", "white_cat");
+    private static final Set<String> EXPECTED_BOWL_TYPES =
+            Set.of("lavender", "mint", "pumpkin", "sakura");
 
     @Test
     void catTypesAreDiscoveredFromSheetFiles() {
@@ -120,6 +122,54 @@ class ResourcesLoaderTest {
             assertTrue(containsOpaquePixel(frame));
         }
         assertFalse(Arrays.equals(pixels(frames.get(0)), pixels(frames.get(1))), "empty and filled bowl frames should differ");
+    }
+
+    @Test
+    void bowlTypesAreDiscoveredFromSheetFiles() {
+        List<String> bowlTypes = ResourcesLoader.availableBowlTypes();
+        assertEquals(EXPECTED_BOWL_TYPES, Set.copyOf(bowlTypes));
+        assertEquals(List.copyOf(new java.util.TreeSet<>(bowlTypes)), bowlTypes);
+    }
+
+    @Test
+    void everyBowlSkinHasTwoFramesAndLooksDifferentFromTheOthers() {
+        String catType = ResourcesLoader.availableCatTypes().getFirst();
+        Set<Integer> signatures = new java.util.HashSet<>();
+        for (String bowlType : ResourcesLoader.availableBowlTypes()) {
+            ResourcesLoader loader = new ResourcesLoader(catType, bowlType);
+            assertEquals(bowlType, loader.selectedBowlType());
+            List<BufferedImage> frames = loader.loadBowlFrames();
+            assertEquals(2, frames.size(), bowlType);
+            for (BufferedImage frame : frames) {
+                assertEquals(Layout.BOWL_SIZE, frame.getWidth(), bowlType);
+                assertEquals(Layout.BOWL_SIZE, frame.getHeight(), bowlType);
+                assertEquals(BufferedImage.TYPE_INT_ARGB, frame.getType(), bowlType);
+                assertTrue(containsOpaquePixel(frame), bowlType);
+            }
+            assertFalse(Arrays.equals(pixels(frames.get(0)), pixels(frames.get(1))), bowlType);
+            int signature = 31 * Arrays.hashCode(pixels(frames.get(0))) + Arrays.hashCode(pixels(frames.get(1)));
+            assertTrue(signatures.add(signature), "bowl skin should be visually distinct: " + bowlType);
+        }
+    }
+
+    @Test
+    void selectingAnotherBowlSkinEvictsOldFramesAndLoadsTheNewSheet() {
+        String catType = ResourcesLoader.availableCatTypes().getFirst();
+        ResourcesLoader loader = new ResourcesLoader(catType, "lavender");
+        List<BufferedImage> oldFrames = loader.loadBowlFrames();
+
+        loader.selectBowlType("mint");
+
+        assertEquals("mint", loader.selectedBowlType());
+        List<BufferedImage> newFrames = loader.loadBowlFrames();
+        assertNotSame(oldFrames, newFrames);
+        List<BufferedImage> expected = new ResourcesLoader(catType, "mint").loadBowlFrames();
+        for (int i = 0; i < expected.size(); i++) {
+            assertArrayEquals(pixels(expected.get(i)), pixels(newFrames.get(i)), "frame " + i);
+        }
+        assertSame(newFrames, loader.loadBowlFrames(), "the newly selected bowl should stay cached");
+        assertThrows(IllegalArgumentException.class, () -> loader.selectBowlType("missing_bowl"));
+        assertThrows(IllegalArgumentException.class, () -> new ResourcesLoader(catType, "missing_bowl"));
     }
 
     @Test

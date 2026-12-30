@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SettingsWindowTest {
     private static final List<String> SKINS = List.of("calico_cat", "orange_cat", "white_cat");
+    private static final List<String> BOWLS = List.of("lavender", "mint", "pumpkin", "sakura");
 
     @TempDir
     Path tempDirectory;
@@ -30,8 +31,8 @@ class SettingsWindowTest {
     void controlsApplyAndMirrorSavedSettings() throws Exception {
         Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "Swing dialog test needs a display");
         SettingsStore store = new SettingsStore(tempDirectory.resolve("settings.properties"));
-        SettingsManager manager = new SettingsManager(store, SKINS, AppSettings.DEFAULTS);
-        SettingsWindow settingsWindow = new SettingsWindow(manager, SKINS);
+        SettingsManager manager = new SettingsManager(store, SKINS, BOWLS, AppSettings.DEFAULTS);
+        SettingsWindow settingsWindow = new SettingsWindow(manager, SKINS, BOWLS);
         AtomicReference<JDialog> dialogRef = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> {
             settingsWindow.open();
@@ -49,39 +50,48 @@ class SettingsWindowTest {
             JCheckBox alwaysOnTop = requireCheckBox(content, "Always on top");
             JCheckBox doNotDisturb = requireCheckBox(content, "Do not disturb");
             JCheckBox followPointer = requireCheckBox(content, "Follow pointer");
-            JComboBox<?> skinCombo = requireComboBox(content);
+            JComboBox<?> skinCombo = requireComboBox(content, "Cat skin");
+            JComboBox<?> bowlCombo = requireComboBox(content, "Bowl skin");
             assertTrue(alwaysOnTop.isSelected());
             assertFalse(doNotDisturb.isSelected());
             assertFalse(followPointer.isSelected());
             assertEquals(0, skinCombo.getSelectedIndex(), "Random should be selected by default");
+            assertEquals(0, bowlCombo.getSelectedIndex(), "Random should be selected by default");
 
             SwingUtilities.invokeAndWait(alwaysOnTop::doClick);
             assertFalse(manager.settings().alwaysOnTop());
-            assertEquals(manager.settings(), store.load(SKINS));
+            assertEquals(manager.settings(), store.load(SKINS, BOWLS));
 
             SwingUtilities.invokeAndWait(doNotDisturb::doClick);
             assertTrue(manager.settings().doNotDisturb());
-            assertEquals(manager.settings(), store.load(SKINS));
+            assertEquals(manager.settings(), store.load(SKINS, BOWLS));
 
             SwingUtilities.invokeAndWait(followPointer::doClick);
             assertTrue(manager.settings().followPointer());
             assertTrue(followPointer.isSelected());
-            assertEquals(manager.settings(), store.load(SKINS));
+            assertEquals(manager.settings(), store.load(SKINS, BOWLS));
 
             SwingUtilities.invokeAndWait(() -> skinCombo.setSelectedIndex(2));
             assertEquals(SKINS.get(1), manager.settings().skin());
-            assertEquals(manager.settings(), store.load(SKINS));
+            assertEquals(manager.settings(), store.load(SKINS, BOWLS));
+
+            SwingUtilities.invokeAndWait(() -> bowlCombo.setSelectedIndex(2));
+            assertEquals(BOWLS.get(1), manager.settings().bowlSkin());
+            assertEquals(SKINS.get(1), manager.settings().skin(), "bowl selection must not change the cat");
+            assertEquals(manager.settings(), store.load(SKINS, BOWLS));
 
             SwingUtilities.invokeAndWait(() -> {
                 manager.setAlwaysOnTop(true);
                 manager.setDoNotDisturb(false);
                 manager.setFollowPointer(false);
                 manager.setSkin(SKINS.getFirst());
+                manager.setBowlSkin(BOWLS.getLast());
             });
             assertTrue(alwaysOnTop.isSelected());
             assertFalse(doNotDisturb.isSelected());
             assertFalse(followPointer.isSelected());
             assertEquals(1, skinCombo.getSelectedIndex());
+            assertEquals(1 + BOWLS.size() - 1, bowlCombo.getSelectedIndex());
         } finally {
             SwingUtilities.invokeAndWait(dialog::dispose);
         }
@@ -110,21 +120,22 @@ class SettingsWindowTest {
         return null;
     }
 
-    private static JComboBox<?> requireComboBox(Container root) {
-        JComboBox<?> found = findComboBox(root);
+    private static JComboBox<?> requireComboBox(Container root, String accessibleName) {
+        JComboBox<?> found = findComboBox(root, accessibleName);
         if (found == null) {
-            throw new IllegalStateException("Skin combo box not found in " + describe(root, ""));
+            throw new IllegalStateException(accessibleName + " combo box not found in " + describe(root, ""));
         }
         return found;
     }
 
-    private static JComboBox<?> findComboBox(Container root) {
+    private static JComboBox<?> findComboBox(Container root, String accessibleName) {
         for (Component component : root.getComponents()) {
-            if (component instanceof JComboBox<?> comboBox) {
+            if (component instanceof JComboBox<?> comboBox
+                    && accessibleName.equals(comboBox.getAccessibleContext().getAccessibleName())) {
                 return comboBox;
             }
             if (component instanceof Container container) {
-                JComboBox<?> found = findComboBox(container);
+                JComboBox<?> found = findComboBox(container, accessibleName);
                 if (found != null) {
                     return found;
                 }

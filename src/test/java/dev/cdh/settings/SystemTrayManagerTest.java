@@ -1,5 +1,6 @@
 package dev.cdh.settings;
 
+import dev.cdh.resources.BowlSkins;
 import dev.cdh.resources.CatSkins;
 import java.awt.CheckboxMenuItem;
 import java.awt.GraphicsEnvironment;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class SystemTrayManagerTest {
     private static final List<String> SKINS = List.of("calico_cat", "orange_cat");
+    private static final List<String> BOWLS = List.of("lavender", "mint", "pumpkin", "sakura");
 
     @TempDir
     Path tempDirectory;
@@ -86,6 +88,60 @@ class SystemTrayManagerTest {
         assertTrue(calico.getState());
         assertFalse(orange.getState());
         assertTrue(require(menu, "Exit").isEnabled());
+    }
+
+    @Test
+    void trayBowlSkinMenuSelectsPersistsAndKeepsExclusiveSelection() {
+        Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "AWT menu test needs a display");
+        SettingsStore store = new SettingsStore(tempDirectory.resolve("settings.properties"));
+        SettingsManager settings = new SettingsManager(store, SKINS, BOWLS, AppSettings.DEFAULTS);
+        SystemTrayManager tray = new SystemTrayManager(settings, SKINS, BOWLS, () -> { });
+        PopupMenu menu = tray.createPopupMenu();
+        settings.subscribe(tray::syncControls);
+        tray.syncControls(settings.settings());
+
+        Menu bowlMenu = (Menu) require(menu, "Bowl skin");
+        CheckboxMenuItem randomBowl = (CheckboxMenuItem) require(bowlMenu, "Random");
+        CheckboxMenuItem lavender = (CheckboxMenuItem) require(bowlMenu, BowlSkins.displayName("lavender"));
+        CheckboxMenuItem mint = (CheckboxMenuItem) require(bowlMenu, BowlSkins.displayName("mint"));
+        CheckboxMenuItem pumpkin = (CheckboxMenuItem) require(bowlMenu, BowlSkins.displayName("pumpkin"));
+        CheckboxMenuItem sakura = (CheckboxMenuItem) require(bowlMenu, BowlSkins.displayName("sakura"));
+        assertTrue(randomBowl.getState(), "Random should be selected by default");
+        assertFalse(lavender.getState());
+
+        lavender.setState(true);
+        fireItemChanged(lavender);
+        assertEquals("lavender", settings.settings().bowlSkin());
+        assertEquals(AppSettings.DEFAULTS.skin(), settings.settings().skin(), "bowl selection must not change the cat");
+        assertTrue(lavender.getState());
+        assertFalse(randomBowl.getState());
+        assertEquals(settings.settings(), store.load(SKINS, BOWLS));
+
+        // Clicking the selected check-box item unchecks it in AWT. The tray must restore the exclusive selection.
+        lavender.setState(false);
+        fireItemChanged(lavender);
+        assertEquals("lavender", settings.settings().bowlSkin());
+        assertTrue(lavender.getState(), "the selected bowl skin must remain checked");
+
+        mint.setState(true);
+        fireItemChanged(mint);
+        assertEquals("mint", settings.settings().bowlSkin());
+        assertTrue(mint.getState());
+        assertFalse(lavender.getState());
+        assertFalse(randomBowl.getState());
+        assertEquals(settings.settings(), store.load(SKINS, BOWLS));
+
+        settings.setBowlSkin("sakura");
+        assertTrue(sakura.getState(), "changes made elsewhere must sync into the tray menu");
+        assertFalse(pumpkin.getState());
+        assertFalse(randomBowl.getState());
+
+        randomBowl.setState(true);
+        fireItemChanged(randomBowl);
+        assertEquals(AppSettings.RANDOM_BOWL_SKIN, settings.settings().bowlSkin());
+        assertTrue(randomBowl.getState());
+        assertFalse(sakura.getState());
+        assertEquals(settings.settings(), store.load(SKINS, BOWLS));
     }
 
     private static MenuItem find(PopupMenu menu, String label) {
