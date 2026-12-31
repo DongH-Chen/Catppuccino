@@ -1,5 +1,7 @@
 # 🐱🐱 Catppuccino 🐱🐱
 
+**English** | [简体中文](README.zh-CN.md)
+
 ![Cat skins](doc/cats_preview.png)
 
 A lightweight and adorable desktop virtual pet cat. It will roam freely on your desktop, play, sleep, and keep you
